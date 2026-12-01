@@ -110,7 +110,7 @@ export class AutomationsService {
 	}
 
 	/**
-	 * Cancel pending executions of an automation or process, or the given executions
+	 * Cancel pending and running (paused included) executions of an automation or process, or the given executions
 	 * @param type workers or processes
 	 * @param id automation or process id
 	 * @param executionIds execution ids
@@ -216,9 +216,13 @@ export class AutomationsService {
 	/**
 	 * Delete workflow
 	 * @param id workflow id
+	 * @param cancelExecutions also cancel the pending and running executions of the workflow; omitted keeps them running
 	 */
-	deleteWorkflow(id: number) {
-		return this.httpClient.client.delete<number>(`${this.namespace_workflows}/:id`, { urlParams: { id } });
+	deleteWorkflow(id: number, cancelExecutions?: boolean) {
+		return this.httpClient.client.delete<number>(`${this.namespace_workflows}/:id`, {
+			urlParams: { id },
+			params: cancelExecutions === undefined ? undefined : { cancel_executions: cancelExecutions },
+		});
 	}
 
 	/**
