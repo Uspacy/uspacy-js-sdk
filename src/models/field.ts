@@ -93,6 +93,12 @@ export interface IUserFieldAccess {
 	edit: boolean;
 }
 
+export interface IFieldSettings {
+	date_display?: 'date' | 'datetime';
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	[key: string]: any;
+}
+
 export interface IField {
 	name: string;
 	code: string;
@@ -121,6 +127,7 @@ export interface IField {
 	permissions?: IFieldPermissions | null;
 	access?: IFieldAccess | IUserFieldAccess;
 	filters?: IFilter;
+	settings?: IFieldSettings;
 }
 export interface IFieldCreate {
 	name: string;
