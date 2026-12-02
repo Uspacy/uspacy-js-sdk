@@ -146,9 +146,13 @@ export class AutomationsService {
 	/**
 	 * Delete automation
 	 * @param id automation id
+	 * @param cancelExecutions also cancel the pending and running executions of the automation; omitted keeps them running
 	 */
-	deleteAutomation(id: number) {
-		return this.httpClient.client.delete<number>(`${this.namespace_workers}/:id`, { urlParams: { id } });
+	deleteAutomation(id: number, cancelExecutions?: boolean) {
+		return this.httpClient.client.delete<number>(`${this.namespace_workers}/:id`, {
+			urlParams: { id },
+			params: cancelExecutions === undefined ? undefined : { cancel_executions: cancelExecutions },
+		});
 	}
 
 	/**
