@@ -64,22 +64,38 @@ export const getSafeReturnUrl = (url?: string | null): string | null => {
 	return RETURN_URL_SECTIONS.includes(decoded.split('/')[1]) ? withoutHash : null;
 };
 
+// Storage access throws when the browser blocks it: losing the page must not break the login
+const withStorage = <T>(action: (storage: Storage) => T, fallback: T): T => {
+	try {
+		return action(sessionStorage);
+	} catch {
+		return fallback;
+	}
+};
+
+/**
+ * Forget the remembered page
+ */
+export const clearReturnUrl = () => withStorage((storage) => storage.removeItem(RETURN_URL_STORAGE_KEY), undefined);
+
 /**
  * Remember the page to return to after login, or forget the previous one when this page is not allowed
  * @param pathname requested page
  */
 export const saveReturnUrl = (pathname: string) => {
 	const url = getSafeReturnUrl(pathname);
-	if (url) sessionStorage.setItem(RETURN_URL_STORAGE_KEY, url);
-	else sessionStorage.removeItem(RETURN_URL_STORAGE_KEY);
+	if (!url) return clearReturnUrl();
+	withStorage((storage) => storage.setItem(RETURN_URL_STORAGE_KEY, url), undefined);
 };
+
+const readReturnUrl = () => getSafeReturnUrl(withStorage((storage) => storage.getItem(RETURN_URL_STORAGE_KEY), null));
 
 /**
  * Read the remembered page once: it is removed from the storage
  */
 export const takeReturnUrl = (): string | null => {
-	const url = getSafeReturnUrl(sessionStorage.getItem(RETURN_URL_STORAGE_KEY));
-	sessionStorage.removeItem(RETURN_URL_STORAGE_KEY);
+	const url = readReturnUrl();
+	clearReturnUrl();
 	return url;
 };
 
@@ -87,5 +103,4 @@ export const takeReturnUrl = (): string | null => {
  * Page to return to without removing it: `?returnUrl=` (links from the site) wins over the remembered page
  * @param searchParams query of the login page
  */
-export const getReturnUrl = (searchParams: URLSearchParams): string =>
-	getSafeReturnUrl(searchParams.get('returnUrl')) || getSafeReturnUrl(sessionStorage.getItem(RETURN_URL_STORAGE_KEY)) || '';
+export const getReturnUrl = (searchParams: URLSearchParams): string => getSafeReturnUrl(searchParams.get('returnUrl')) || readReturnUrl() || '';
