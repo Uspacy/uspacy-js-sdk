@@ -12,7 +12,13 @@ export interface IChangesItem {
 	to: IChangedValue;
 }
 
-export type Action = 'create' | 'update' | 'delete';
+export type Action = 'create' | 'update' | 'delete' | 'view';
+
+export interface IHistoryViewRequest {
+	service: string;
+	entityTableName: string;
+	id: string | number;
+}
 
 export interface IHistoryRequest {
 	service: string;
