@@ -68,6 +68,8 @@ export interface IFormAfterSubmit {
 export interface IFormDesign {
 	generalColors: {
 		pageBg: string;
+		pageBgImage?: string;
+		pageBgImageName?: string;
 		formBg: string | null;
 	};
 	button: {
