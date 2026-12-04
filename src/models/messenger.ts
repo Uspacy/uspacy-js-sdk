@@ -1,5 +1,5 @@
 import { IFile } from './files';
-import { IFormField, IPredefinedField } from './forms';
+import { IFormField, IFormLanguage, IPredefinedField } from './forms';
 
 export interface IExternalLine {
 	externalId: string;
@@ -321,6 +321,8 @@ export interface ICreateWidgetData {
 		operatorAvatar?: string;
 		showSignature?: boolean;
 		position?: WidgetPosition;
+		// the language of the widget and of its contact data form, the browser one when not set
+		language?: IFormLanguage;
 	};
 	config?: {
 		crmEntity: 'lead' | 'contact' | 'empty';
