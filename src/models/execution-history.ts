@@ -178,7 +178,7 @@ export interface IExecutionDetail {
 	execution_id: string;
 	automation_id: number;
 	portal_id?: number;
-	canceled_by?: number;
+	canceled_by?: number | null;
 	cancel_reason?: ExecutionCancelReasons | null;
 	automation_deleted?: boolean;
 	title: string;
