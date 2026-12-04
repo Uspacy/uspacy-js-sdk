@@ -35,6 +35,13 @@ export interface IExecutionProgress {
 	completed: number;
 }
 
+export enum ExecutionCancelReasons {
+	// stopped by hand from the history
+	MANUAL = 'manual',
+	// stopped together with the deleted automation
+	AUTOMATION_DELETED = 'automation_deleted',
+}
+
 export interface IExecutionHistoryItem {
 	execution_id: string;
 	automation_id: number;
@@ -46,6 +53,11 @@ export interface IExecutionHistoryItem {
 	trigger: IExecutionTrigger;
 	execution_timestamps: IExecutionTimestamps;
 	execution_progress?: IExecutionProgress;
+	canceled_by?: number | null;
+	// null while the execution is not canceled
+	cancel_reason?: ExecutionCancelReasons | null;
+	// the automation the execution belongs to has been deleted
+	automation_deleted?: boolean;
 }
 
 export interface IExecutionHistoryMeta {
@@ -166,7 +178,9 @@ export interface IExecutionDetail {
 	execution_id: string;
 	automation_id: number;
 	portal_id?: number;
-	canceled_by?: number;
+	canceled_by?: number | null;
+	cancel_reason?: ExecutionCancelReasons | null;
+	automation_deleted?: boolean;
 	title: string;
 	status: ExecutionStatuses;
 	created_by?: number;
@@ -222,6 +236,7 @@ export interface IExecutionNodeDetail {
 	error_message?: string | null;
 	retry_count?: number;
 	canceled_by?: number | null;
+	cancel_reason?: ExecutionCancelReasons | null;
 	pause_skipped_by?: number | null;
 	retried_by?: number | null;
 	worker?: IExecutionNodeWorker | null;
