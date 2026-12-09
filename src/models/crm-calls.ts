@@ -1,9 +1,15 @@
 import { IEntityData, IMeta } from './crm-entities';
+import { IResponseLinks } from './response';
 
 export interface ICalls {
 	data: ICall[];
 	meta: IMeta;
+	links?: IResponseLinks;
 }
+
+export type CallsSummaryMetric = 'count';
+
+export type ICallsSummary = Partial<Record<CallsSummaryMetric, number>>;
 
 export interface ICall {
 	id: number;
