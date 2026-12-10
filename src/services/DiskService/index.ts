@@ -24,6 +24,7 @@ import {
 	IMassResult,
 	IModuleListing,
 	ISelection,
+	ISharedFile,
 	IUndoable,
 	MODULES_SECTION,
 	ShareableId,
@@ -189,6 +190,7 @@ export class DiskService {
 	}
 
 	/** Into the trash, with the subtree. */
+	// TODO: not in release 1 — the trash is reached through `massDelete`.
 	deleteFolder(folderId: number) {
 		return this.httpClient.client.delete<IUndoable>(`${this.namespace}/folders/${folderId}`);
 	}
@@ -216,8 +218,9 @@ export class DiskService {
 		return this.httpClient.client.get<IFolderLocation>(`${this.namespace}/disk/folders/${folderId}/locate`);
 	}
 
+	// TODO: release 1 answers `GET /files/{id}` in the shared camelCase format (ISharedFile), without `place`, `access` or `permissions`.
 	getFile(fileId: number) {
-		return this.httpClient.client.get<IFile>(`${this.namespace}/files/${fileId}`);
+		return this.httpClient.client.get<IFile | ISharedFile>(`${this.namespace}/files/${fileId}`);
 	}
 
 	/**
@@ -260,6 +263,7 @@ export class DiskService {
 		return this.httpClient.client.post<IFile>(`${this.namespace}/files/${fileId}/copy`, {});
 	}
 
+	// TODO: in release 1 `DELETE /files/{id}` is the shared route and answers no `undo_token`; delete through `massDelete`.
 	deleteFile(fileId: number) {
 		return this.httpClient.client.delete<IUndoable>(`${this.namespace}/files/${fileId}`);
 	}

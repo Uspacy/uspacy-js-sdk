@@ -333,6 +333,22 @@ export interface IEntityRef {
 	title: string;
 }
 
+/** A file as the shared `/files` routes answer it — `GET /files/{id}` in release 1. */
+export interface ISharedFile {
+	id: number;
+	entityType?: string | null;
+	entityId?: string | null;
+	uploadId?: string | null;
+	ownerId?: number | null;
+	creatorId?: number | null;
+	originalFilename: string;
+	lastModified?: number | null;
+	size: number;
+	url: string;
+	width?: number | null;
+	height?: number | null;
+}
+
 /** Just enough of an ancestor to draw the path bar. */
 export interface IBreadcrumb {
 	id: number;
