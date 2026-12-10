@@ -17,6 +17,7 @@ const RETURN_URL_SECTIONS = [
 	'migration',
 	'newsfeed',
 	'nnv-widget',
+	'oauth',
 	'plan-and-payment',
 	'profile',
 	'settings',
