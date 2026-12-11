@@ -124,4 +124,5 @@ class Uspacy {
 }
 
 export default Uspacy;
+export { clearReturnUrl, getReturnUrl, getSafeReturnUrl, RETURN_URL_STORAGE_KEY, saveReturnUrl, takeReturnUrl } from './helpers/returnUrl';
 export const uspacySdk = Uspacy.createInstance();
