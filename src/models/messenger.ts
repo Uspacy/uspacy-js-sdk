@@ -132,7 +132,7 @@ export interface IMessage {
 		externalDeletedAt?: number | null;
 		externalHiddenAt?: number | null;
 		// authUserId of the operator who acted last
-		externalModeratedBy?: number;
+		externalModeratedBy?: number | null;
 	};
 	formData?: IMessageFormData[];
 }
