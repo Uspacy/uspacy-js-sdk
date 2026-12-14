@@ -79,6 +79,7 @@ export interface ICallFilters extends IBaseFilter {
 	time_label?: string[];
 	certainDateOrPeriod?: number[];
 	period?: number[][];
+	pagination_type?: 'simple';
 }
 
 export interface IProductFilters extends IBaseFilter {

@@ -1,5 +1,5 @@
 import { IFile } from './files';
-import { IFormField, IPredefinedField } from './forms';
+import { IFormField, IFormLanguage, IPredefinedField } from './forms';
 
 export interface IExternalLine {
 	externalId: string;
@@ -52,6 +52,7 @@ export enum EMetaEntity {
 	STORY = 'story',
 	REEL = 'reel',
 	NOTE = 'note',
+	MEMBER = 'member',
 }
 
 export enum EMetaType {
@@ -61,6 +62,9 @@ export enum EMetaType {
 	CREATED = 'created',
 	UPDATED = 'updated',
 	DELETED = 'deleted',
+	ADDED = 'added',
+	REMOVED = 'removed',
+	LEFT = 'left',
 }
 
 export enum EMessageStatus {
@@ -330,6 +334,8 @@ export interface ICreateWidgetData {
 		operatorAvatar?: string;
 		showSignature?: boolean;
 		position?: WidgetPosition;
+		// the language of the widget and of its contact data form, the browser one when not set
+		language?: IFormLanguage;
 	};
 	config?: {
 		crmEntity: 'lead' | 'contact' | 'empty';
@@ -361,6 +367,12 @@ export enum EQuickAnswerType {
 	MAIL = 'mail',
 }
 
+export enum EQuickAnswerMessageFormat {
+	MARKDOWN = 'markdown',
+	HTML = 'html',
+	HTML_TEMPLATE = 'html_template',
+}
+
 export interface IQuickAnswer {
 	name: string;
 	message: string;
@@ -376,6 +388,7 @@ export interface IQuickAnswer {
 	type?: EQuickAnswerType;
 	mailTheme?: string;
 	attachmentFiles?: IFile[];
+	messageFormat?: EQuickAnswerMessageFormat;
 }
 
 export interface IGetQuickAnswerParams {
@@ -400,6 +413,7 @@ export interface ICreateQuickAnswerDTO {
 	type?: 'messenger' | 'mail';
 	mailTheme?: string;
 	attachmentFiles?: IFile[];
+	messageFormat?: EQuickAnswerMessageFormat;
 }
 
 export interface IRelatedChatItem {
