@@ -24,7 +24,6 @@ import {
 	IMassResult,
 	IModuleListing,
 	ISelection,
-	ISharedFile,
 	IUndoable,
 	MODULES_SECTION,
 	ShareableId,
@@ -218,9 +217,8 @@ export class DiskService {
 		return this.httpClient.client.get<IFolderLocation>(`${this.namespace}/disk/folders/${folderId}/locate`);
 	}
 
-	// TODO: release 1 answers `GET /files/{id}` in the shared camelCase format (ISharedFile), without `place`, `access` or `permissions`.
 	getFile(fileId: number) {
-		return this.httpClient.client.get<IFile | ISharedFile>(`${this.namespace}/files/${fileId}`);
+		return this.httpClient.client.get<IFile>(`${this.namespace}/disk/files/${fileId}`);
 	}
 
 	/**
