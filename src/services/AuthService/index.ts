@@ -101,6 +101,13 @@ export class AuthService {
 	}
 
 	/**
+	 * Send a new email confirmation link to the current user (only while the email is not verified)
+	 */
+	resendConfirmationEmail() {
+		return this.httpClient.client.post<IResponseWithMessage>(`${this.namespace}/users/resend_confirmation_email`);
+	}
+
+	/**
 	 * Rest password
 	 */
 	resetPassword(body: IResetPassordDto) {
