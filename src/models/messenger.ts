@@ -455,7 +455,7 @@ export interface IRelatedChatItem {
 	createdBy: number;
 	entityId: string;
 	// 'task' or a crm entity code (table_name) of a smart object
-	entityType: 'task' | string;
+	entityType: 'task' | (string & {});
 	id: string;
 	portal: string;
 }
