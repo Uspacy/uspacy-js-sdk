@@ -36,6 +36,8 @@ export class FirebaseService {
 	private sessions = new Map<IFirebaseAuth, IFirebaseSession>();
 	// Every microfrontend has its own Firebase app; one custom token signs them all in
 	private sharedCustomToken?: ISharedCustomToken;
+	// Server clock minus this device's clock: sessionExp is server time, and a clock that is off would renew too late or in a loop
+	private clockOffset = 0;
 
 	constructor(
 		private httpClient: HttpClient,
@@ -95,7 +97,7 @@ export class FirebaseService {
 		try {
 			const { domain, id } = decodedToken || (await this.tokensService.decodeToken());
 			let sessionEnd = await this.getSessionEnd(auth, domain, id).catch(() => 0);
-			if (sessionEnd - SESSION_RENEW_MARGIN <= Date.now()) {
+			if (sessionEnd - SESSION_RENEW_MARGIN <= this.serverNow()) {
 				const sessionExp = await this.signIn(auth, signInWithCustomToken, session, `${domain}:${id}`);
 				if (sessionExp === undefined) return;
 				sessionEnd = sessionExp * 1000;
@@ -104,7 +106,9 @@ export class FirebaseService {
 			session.retryAt = 0;
 			clearTimeout(session.renewTimer);
 			if (this.isDropped(auth, session)) return;
-			session.renewTimer = setTimeout(() => this.ensureSession(auth, signInWithCustomToken), sessionEnd - SESSION_RENEW_MARGIN - Date.now());
+			// At least a minute apart, whatever the clocks say
+			const renewIn = Math.max(sessionEnd - SESSION_RENEW_MARGIN - this.serverNow(), SESSION_RETRY_DELAY);
+			session.renewTimer = setTimeout(() => this.ensureSession(auth, signInWithCustomToken), renewIn);
 		} catch (e) {
 			session.retryAt = Date.now() + SESSION_RETRY_DELAY;
 			// eslint-disable-next-line no-console
@@ -144,12 +148,21 @@ export class FirebaseService {
 			return { response: cached.response, shared: true };
 		}
 
-		const request: ISharedCustomToken = { owner, requestedAt: Date.now(), response: this.getCustomToken().then(({ data }) => data) };
+		const response = this.getCustomToken().then(({ data, headers }) => {
+			const serverDate = Date.parse(String(headers?.date));
+			if (!Number.isNaN(serverDate)) this.clockOffset = serverDate - Date.now();
+			return data;
+		});
+		const request: ISharedCustomToken = { owner, requestedAt: Date.now(), response };
 		this.sharedCustomToken = request;
 		request.response.catch(() => {
 			if (this.sharedCustomToken === request) this.sharedCustomToken = undefined;
 		});
 		return { response: request.response, shared: false };
+	}
+
+	private serverNow() {
+		return Date.now() + this.clockOffset;
 	}
 
 	// signOut() dropped the session while it was being started
