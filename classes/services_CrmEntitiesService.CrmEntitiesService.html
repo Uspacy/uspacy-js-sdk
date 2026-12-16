@@ -94,6 +94,7 @@
 <a href="services_CrmEntitiesService.CrmEntitiesService.html#updateEntityField" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Field</span></a>
 <a href="services_CrmEntitiesService.CrmEntitiesService.html#updateEntityFunnel" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Funnel</span></a>
 <a href="services_CrmEntitiesService.CrmEntitiesService.html#updateEntityItem" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Item</span></a>
+<a href="services_CrmEntitiesService.CrmEntitiesService.html#updateEntityItemWithMove" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Item<wbr/>With<wbr/>Move</span></a>
 <a href="services_CrmEntitiesService.CrmEntitiesService.html#updateEntityListValueStatus" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>List<wbr/>Value<wbr/>Status</span></a>
 <a href="services_CrmEntitiesService.CrmEntitiesService.html#updateEntityListValues" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>List<wbr/>Values</span></a>
 <a href="services_CrmEntitiesService.CrmEntitiesService.html#updateEntityReason" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Reason</span></a>
@@ -1018,7 +1019,9 @@ Pagination (pages 2+) and single-column amount recalculation stay on the per-sta
 <div class="tsd-comment tsd-typography"></div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type ">AxiosResponse</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">, </span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">, </span><span class="tsd-signature-symbol">{}</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>entity item</p>
 
-<div class="tsd-comment tsd-typography"></div></li></ul></section>
+<div class="tsd-comment tsd-typography">
+<h4>Deprecated</h4><p>use updateEntityItemWithMove (PATCH entity with kanban_stage_id, kanban_reason_id and kanban_reason_comment)</p>
+</div></li></ul></section>
 <section class="tsd-panel tsd-member"><a id="replicateEntityFunnel" class="tsd-anchor"></a>
 <h3 class="tsd-anchor-link"><span>replicate<wbr/>Entity<wbr/>Funnel</span><a href="#replicateEntityFunnel" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1213,8 +1216,46 @@ Pagination (pages 2+) and single-column amount recalculation stay on the per-sta
 </div>
 <div class="tsd-comment tsd-typography"></div></li>
 <li>
-<h5><span class="tsd-kind-parameter">data</span>: <span class="tsd-signature-type ">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/models_crm_entities.IEntityData.html" class="tsd-signature-type tsd-kind-interface">IEntityData</a><span class="tsd-signature-symbol">&gt;</span></h5>
+<h5><span class="tsd-kind-parameter">data</span>: <a href="../interfaces/models_crm_entities.IEntityItemUpdatePayload.html" class="tsd-signature-type tsd-kind-interface">IEntityItemUpdatePayload</a></h5>
 <div class="tsd-comment tsd-typography"><p>entity item data</p>
+</div>
+<div class="tsd-comment tsd-typography"></div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type ">AxiosResponse</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/models_crm_entities.IEntityData.html" class="tsd-signature-type tsd-kind-interface">IEntityData</a><span class="tsd-signature-symbol">, </span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">, </span><span class="tsd-signature-symbol">{}</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>entity item</p>
+
+<div class="tsd-comment tsd-typography"></div></li></ul></section>
+<section class="tsd-panel tsd-member"><a id="updateEntityItemWithMove" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><span>update<wbr/>Entity<wbr/>Item<wbr/>With<wbr/>Move</span><a href="#updateEntityItemWithMove" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="tsd-signature tsd-anchor-link" id="updateEntityItemWithMove.updateEntityItemWithMove-1"><span class="tsd-kind-call-signature">update<wbr/>Entity<wbr/>Item<wbr/>With<wbr/>Move</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">code</span>, <span class="tsd-kind-parameter">id</span>, <span class="tsd-kind-parameter">stageId</span>, <span class="tsd-kind-parameter">fields</span><span class="tsd-signature-symbol">?</span>, <span class="tsd-kind-parameter">moveStage</span><span class="tsd-signature-symbol">?</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type ">AxiosResponse</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/models_crm_entities.IEntityData.html" class="tsd-signature-type tsd-kind-interface">IEntityData</a><span class="tsd-signature-symbol">, </span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">, </span><span class="tsd-signature-symbol">{}</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#updateEntityItemWithMove.updateEntityItemWithMove-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></li>
+<li class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Move entity item to stage (optionally with fail/success reason) and update its fields in one PATCH request</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li>
+<h5><span class="tsd-kind-parameter">code</span>: <span class="tsd-signature-type">string</span></h5>
+<div class="tsd-comment tsd-typography"><p>entity code</p>
+</div>
+<div class="tsd-comment tsd-typography"></div></li>
+<li>
+<h5><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>entity item id</p>
+</div>
+<div class="tsd-comment tsd-typography"></div></li>
+<li>
+<h5><span class="tsd-kind-parameter">stageId</span>: <span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>target stage id</p>
+</div>
+<div class="tsd-comment tsd-typography"></div></li>
+<li>
+<h5><span class="tsd-kind-parameter">fields</span>: <span class="tsd-signature-type ">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/models_crm_entities.IEntityData.html" class="tsd-signature-type tsd-kind-interface">IEntityData</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = {}</span></h5>
+<div class="tsd-comment tsd-typography"><p>other fields to update in the same request (e.g. required fields of the stage)</p>
+</div>
+<div class="tsd-comment tsd-typography"></div></li>
+<li>
+<h5><code class="tsd-tag ts-flagOptional">Optional</code> <span class="tsd-kind-parameter">moveStage</span>: <a href="../interfaces/models_crm_entities.IEntityMoveStage.html" class="tsd-signature-type tsd-kind-interface">IEntityMoveStage</a></h5>
+<div class="tsd-comment tsd-typography"><p>reason id / reason comment</p>
 </div>
 <div class="tsd-comment tsd-typography"></div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type ">AxiosResponse</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/models_crm_entities.IEntityData.html" class="tsd-signature-type tsd-kind-interface">IEntityData</a><span class="tsd-signature-symbol">, </span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">, </span><span class="tsd-signature-symbol">{}</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>entity item</p>
@@ -1424,6 +1465,7 @@ Pagination (pages 2+) and single-column amount recalculation stay on the per-sta
 <li><a href="#updateEntityField" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Field</span></a></li>
 <li><a href="#updateEntityFunnel" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Funnel</span></a></li>
 <li><a href="#updateEntityItem" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Item</span></a></li>
+<li><a href="#updateEntityItemWithMove" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Item<wbr/>With<wbr/>Move</span></a></li>
 <li><a href="#updateEntityListValueStatus" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>List<wbr/>Value<wbr/>Status</span></a></li>
 <li><a href="#updateEntityListValues" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>List<wbr/>Values</span></a></li>
 <li><a href="#updateEntityReason" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>update<wbr/>Entity<wbr/>Reason</span></a></li>
