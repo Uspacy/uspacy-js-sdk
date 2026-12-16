@@ -1,7 +1,7 @@
 import { injectable } from 'tsyringe';
 
 import { HttpClient } from '../../core/HttpClient';
-import { ICall, ICalls } from '../../models/crm-calls';
+import { CallsSummaryMetric, ICall, ICalls, ICallsSummary } from '../../models/crm-calls';
 import { ICallFilters } from '../../models/crm-filters';
 
 /**
@@ -29,6 +29,21 @@ export class CrmCallsService {
 	getCallsWithFilters(params: Omit<ICallFilters, 'openDatePicker'>) {
 		return this.httpClient.client.get<ICalls>(this.namespace, {
 			params,
+		});
+	}
+
+	/**
+	 * Get crm calls summary metrics for the given filters
+	 * @param params crm calls list filter params
+	 * @param metrics requested metrics
+	 * @returns calls summary metrics
+	 */
+	getCallsSummary(
+		params: Omit<ICallFilters, 'openDatePicker' | 'page' | 'perPage' | 'pagination_type'>,
+		metrics: CallsSummaryMetric[] = ['count'],
+	) {
+		return this.httpClient.client.get<ICallsSummary>(`${this.namespace}/summary`, {
+			params: { ...params, metrics },
 		});
 	}
 

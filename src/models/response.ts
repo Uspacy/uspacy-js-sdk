@@ -1,6 +1,14 @@
+export interface IResponseLinks {
+	first?: string | null;
+	last?: string | null;
+	prev?: string | null;
+	next?: string | null;
+}
+
 export interface IResponseWithMeta<D> {
 	data: D[];
 	meta: IMeta;
+	links?: IResponseLinks;
 	aborted?: boolean;
 }
 
