@@ -178,11 +178,18 @@ export class MessengerService {
 	/**
 	 * get chat relations
 	 * @param chatId chat id
+	 * @param entityType type of related entities: 'task' by default, a crm entity code, null for every type
 	 * @returns list of related entities
 	 */
-	getChatRelations(props: { chatId: IChat['id'] }): Promise<{ data: IRelatedChatItem[] }> {
+	getChatRelations({
+		chatId,
+		entityType = 'task',
+	}: {
+		chatId: IChat['id'];
+		entityType?: IRelatedChatItem['entityType'] | null;
+	}): Promise<{ data: IRelatedChatItem[] }> {
 		return this.httpClient.client.get(`${this.namespace}/chat-entity-relations`, {
-			params: { ...props, entityType: 'task' },
+			params: { chatId, ...(entityType !== null && { entityType }) },
 		});
 	}
 
@@ -200,27 +207,46 @@ export class MessengerService {
 	/**
 	 * create chat relation
 	 * @param chatId chat id
-	 * @param entityId task id
+	 * @param entityId related entity id
+	 * @param entityType type of the related entity: 'task' by default or a crm entity code
 	 * @returns created relation
 	 */
-	createChatRelation(props: { chatId: IChat['id']; entityId: ITask['id'] }): Promise<{ data: IRelatedChatItem }> {
+	createChatRelation({
+		chatId,
+		entityId,
+		entityType = 'task',
+	}: {
+		chatId: IChat['id'];
+		entityId: ITask['id'] | number;
+		entityType?: IRelatedChatItem['entityType'];
+	}): Promise<{ data: IRelatedChatItem }> {
 		return this.httpClient.client.post(`${this.namespace}/chat-entity-relations`, {
-			...props,
-			entityType: 'task',
+			chatId,
+			entityId: String(entityId),
+			entityType,
 		});
 	}
 
 	/**
 	 * delete chat relation
 	 * @param chatId chat id
-	 * @param entityId task id
+	 * @param entityId related entity id
+	 * @param entityType type of the related entity: 'task' by default or a crm entity code
 	 */
-
-	deleteChatRelation(props: { chatId: IChat['id']; entityId: ITask['id'] }): Promise<{ data: IRelatedChatItem }> {
+	deleteChatRelation({
+		chatId,
+		entityId,
+		entityType = 'task',
+	}: {
+		chatId: IChat['id'];
+		entityId: ITask['id'] | number;
+		entityType?: IRelatedChatItem['entityType'];
+	}): Promise<{ data: IRelatedChatItem }> {
 		return this.httpClient.client.delete(`${this.namespace}/chat-entity-relations/by-entity`, {
 			params: {
-				...props,
-				entityType: 'task',
+				chatId,
+				entityId: String(entityId),
+				entityType,
 			},
 		});
 	}
