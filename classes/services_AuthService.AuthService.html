@@ -72,6 +72,7 @@
 <a href="services_AuthService.AuthService.html#resendConfirmationEmail" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>resend<wbr/>Confirmation<wbr/>Email</span></a>
 <a href="services_AuthService.AuthService.html#resetPassword" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>reset<wbr/>Password</span></a>
 <a href="services_AuthService.AuthService.html#revokeOtherSessions" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>revoke<wbr/>Other<wbr/>Sessions</span></a>
+<a href="services_AuthService.AuthService.html#revokePasswordSessions" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>revoke<wbr/>Password<wbr/>Sessions</span></a>
 <a href="services_AuthService.AuthService.html#revokeSession" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>revoke<wbr/>Session</span></a>
 <a href="services_AuthService.AuthService.html#signUp" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>sign<wbr/>Up</span></a>
 <a href="services_AuthService.AuthService.html#startTwofaSetup" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>start<wbr/>Twofa<wbr/>Setup</span></a>
@@ -554,6 +555,18 @@ then removes the local tokens and the &quot;remember me&quot; flag</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type ">AxiosResponse</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/models_response.IResponseWithMessage.html" class="tsd-signature-type tsd-kind-interface">IResponseWithMessage</a><span class="tsd-signature-symbol">, </span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">, </span><span class="tsd-signature-symbol">{}</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4>
 <div class="tsd-comment tsd-typography"></div></li></ul></section>
+<section class="tsd-panel tsd-member"><a id="revokePasswordSessions" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><span>revoke<wbr/>Password<wbr/>Sessions</span><a href="#revokePasswordSessions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="tsd-signature tsd-anchor-link" id="revokePasswordSessions.revokePasswordSessions-1"><span class="tsd-kind-call-signature">revoke<wbr/>Password<wbr/>Sessions</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type ">AxiosResponse</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/models_session.IRevokePasswordSessionsResponse.html" class="tsd-signature-type tsd-kind-interface">IRevokePasswordSessionsResponse</a><span class="tsd-signature-symbol">, </span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">, </span><span class="tsd-signature-symbol">{}</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#revokePasswordSessions.revokePasswordSessions-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></li>
+<li class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Sign out every session on this portal that was not signed in with Google (app installs keep working).
+For owners and admins after password sign-in is turned off in the portal settings;
+the server refuses it (409) while password sign-in is on or when the caller&#39;s own session is not a Google one</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type ">AxiosResponse</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/models_session.IRevokePasswordSessionsResponse.html" class="tsd-signature-type tsd-kind-interface">IRevokePasswordSessionsResponse</a><span class="tsd-signature-symbol">, </span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">, </span><span class="tsd-signature-symbol">{}</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>the number of sessions signed out</p>
+
+<div class="tsd-comment tsd-typography"></div></li></ul></section>
 <section class="tsd-panel tsd-member"><a id="revokeSession" class="tsd-anchor"></a>
 <h3 class="tsd-anchor-link"><span>revoke<wbr/>Session</span><a href="#revokeSession" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -687,6 +700,7 @@ and a stored one from an earlier session is removed; a handoff answer has no tok
 <li><a href="#resendConfirmationEmail" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>resend<wbr/>Confirmation<wbr/>Email</span></a></li>
 <li><a href="#resetPassword" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>reset<wbr/>Password</span></a></li>
 <li><a href="#revokeOtherSessions" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>revoke<wbr/>Other<wbr/>Sessions</span></a></li>
+<li><a href="#revokePasswordSessions" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>revoke<wbr/>Password<wbr/>Sessions</span></a></li>
 <li><a href="#revokeSession" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>revoke<wbr/>Session</span></a></li>
 <li><a href="#signUp" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>sign<wbr/>Up</span></a></li>
 <li><a href="#startTwofaSetup" class=""><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>start<wbr/>Twofa<wbr/>Setup</span></a></li>
