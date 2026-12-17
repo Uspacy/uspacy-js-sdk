@@ -28,4 +28,8 @@ export interface IPortalSettings {
 	click2callEnabled?: boolean | null;
 	installedApps: IInstalledApp[];
 	hideFiredEmployees?: boolean;
+	/**
+	 * users of the portal can sign in only with Google; owners and admins change it
+	 */
+	passwordSignInDisabled?: boolean;
 }
