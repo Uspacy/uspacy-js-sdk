@@ -35,6 +35,7 @@ import { CrmTasksService } from './services/CrmTasksService';
 import { DepartmentsService } from './services/DepartmentsService';
 import { EmailService } from './services/EmailService';
 import { FilesService } from './services/FilesService';
+import { FirebaseService } from './services/FirebaseService';
 import { GroupsService } from './services/GroupsService';
 import { HistoryService } from './services/HistoryService';
 import { InvatesService } from './services/InvatesService';
@@ -50,6 +51,7 @@ import { ProfileService } from './services/ProfileService';
 import { ReindexService } from './services/ReindexService';
 import { ResourcesService } from './services/ResourcesService';
 import { RolesService } from './services/RolesService';
+import { SecuritySettingsService } from './services/SecuritySettingsService';
 import { SettingsService } from './services/SettingsService';
 import { TasksService } from './services/TasksService';
 import { TasksStagesService } from './services/TasksStagesService';
@@ -113,6 +115,8 @@ class Uspacy {
 		public readonly settingsService: SettingsService,
 		public readonly reindexService: ReindexService,
 		public readonly mentionsService: MentionsService,
+		public readonly firebaseService: FirebaseService,
+		public readonly securitySettingsService: SecuritySettingsService,
 	) {}
 
 	static createInstance(config?: Omit<IConfig, 'couchDbUrl'>) {
