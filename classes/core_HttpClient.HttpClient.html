@@ -36,6 +36,8 @@
 <a href="core_HttpClient.HttpClient.html#sessionService" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>session<wbr/>Service</span></a>
 <a href="core_HttpClient.HttpClient.html#tokenService" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>token<wbr/>Service</span></a>
 <a href="core_HttpClient.HttpClient.html#REFRESH_LOCK" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>LOCK</span></a>
+<a href="core_HttpClient.HttpClient.html#REFRESH_RETRY_DELAY" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>RETRY_<wbr/>DELAY</span></a>
+<a href="core_HttpClient.HttpClient.html#nextRefreshAttempt" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>next<wbr/>Refresh<wbr/>Attempt</span></a>
 <a href="core_HttpClient.HttpClient.html#refreshing" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>refreshing</span></a>
 </div></section>
 <section class="tsd-index-section">
@@ -83,6 +85,12 @@
 <section class="tsd-panel tsd-member tsd-is-private"><a id="REFRESH_LOCK" class="tsd-anchor"></a>
 <h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <code class="tsd-tag ts-flagReadonly">Readonly</code> <span>REFRESH_<wbr/>LOCK</span><a href="#REFRESH_LOCK" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">REFRESH_<wbr/>LOCK</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;uspacy-token-refresh&quot;</span><span class="tsd-signature-symbol"> = &#39;uspacy-token-refresh&#39;</span></div></section>
+<section class="tsd-panel tsd-member tsd-is-private"><a id="REFRESH_RETRY_DELAY" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <code class="tsd-tag ts-flagReadonly">Readonly</code> <span>REFRESH_<wbr/>RETRY_<wbr/>DELAY</span><a href="#REFRESH_RETRY_DELAY" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">REFRESH_<wbr/>RETRY_<wbr/>DELAY</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = ...</span></div></section>
+<section class="tsd-panel tsd-member tsd-is-private"><a id="nextRefreshAttempt" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <span>next<wbr/>Refresh<wbr/>Attempt</span><a href="#nextRefreshAttempt" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">next<wbr/>Refresh<wbr/>Attempt</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 0</span></div></section>
 <section class="tsd-panel tsd-member tsd-is-private"><a id="refreshing" class="tsd-anchor"></a>
 <h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <span>refreshing</span><a href="#refreshing" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">refreshing</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = null</span></div></section></section>
@@ -93,7 +101,11 @@
 <ul class="tsd-signatures tsd-is-private">
 <li class="tsd-signature tsd-anchor-link" id="ensureFreshToken.ensureFreshToken-1"><span class="tsd-kind-call-signature">ensure<wbr/>Fresh<wbr/>Token</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#ensureFreshToken.ensureFreshToken-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></li>
 <li class="tsd-description">
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4></li></ul></section>
+<div class="tsd-comment tsd-typography"><p>Refreshes the access token in the last 20% of its lifetime, before requests start failing.
+After a failed attempt the next one waits a minute, unless the token has expired by then.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4>
+<div class="tsd-comment tsd-typography"></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-private"><a id="handleRequest" class="tsd-anchor"></a>
 <h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagPrivate">Private</code> <span>handle<wbr/>Request</span><a href="#handleRequest" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-private">
@@ -192,6 +204,8 @@
 <li><a href="#sessionService" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>session<wbr/>Service</span></a></li>
 <li><a href="#tokenService" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>token<wbr/>Service</span></a></li>
 <li><a href="#REFRESH_LOCK" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>LOCK</span></a></li>
+<li><a href="#REFRESH_RETRY_DELAY" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>RETRY_<wbr/>DELAY</span></a></li>
+<li><a href="#nextRefreshAttempt" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>next<wbr/>Refresh<wbr/>Attempt</span></a></li>
 <li><a href="#refreshing" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>refreshing</span></a></li>
 <li><a href="#ensureFreshToken" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>ensure<wbr/>Fresh<wbr/>Token</span></a></li>
 <li><a href="#handleRequest" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>handle<wbr/>Request</span></a></li>
@@ -218,6 +232,7 @@
 <li><a href="../modules/core_StorageService_browser.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>core/<wbr/>Storage<wbr/>Service/browser</span></a></li>
 <li><a href="../modules/core_StorageService_node.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>core/<wbr/>Storage<wbr/>Service/node</span></a></li>
 <li><a href="../modules/core_TokensService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>core/<wbr/>Tokens<wbr/>Service</span></a></li>
+<li><a href="../modules/core_TokensService_index_test.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>core/<wbr/>Tokens<wbr/>Service/index.test</span></a></li>
 <li><a href="../modules/helpers.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>helpers</span></a></li>
 <li><a href="../modules/helpers_returnUrl.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>helpers/return<wbr/>Url</span></a></li>
 <li><a href="../modules/index.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>index</span></a></li>
@@ -290,6 +305,8 @@
 <li><a href="../modules/models_resources.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>models/resources</span></a></li>
 <li><a href="../modules/models_response.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>models/response</span></a></li>
 <li><a href="../modules/models_roles.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>models/roles</span></a></li>
+<li><a href="../modules/models_security_settings.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>models/security-<wbr/>settings</span></a></li>
+<li><a href="../modules/models_session.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>models/session</span></a></li>
 <li><a href="../modules/models_session_storage.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>models/session-<wbr/>storage</span></a></li>
 <li><a href="../modules/models_settings.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>models/settings</span></a></li>
 <li><a href="../modules/models_smart_filters.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>models/smart-<wbr/>filters</span></a></li>
@@ -322,6 +339,7 @@
 <li><a href="../modules/services_AuthService_dto_sign_up_dto.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Auth<wbr/>Service/dto/sign-<wbr/>up.dto</span></a></li>
 <li><a href="../modules/services_AuthService_dto_subscription_dto.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Auth<wbr/>Service/dto/subscription.dto</span></a></li>
 <li><a href="../modules/services_AuthService_dto_vat_validation_dto.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Auth<wbr/>Service/dto/vat-<wbr/>validation.dto</span></a></li>
+<li><a href="../modules/services_AuthService_index_test.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Auth<wbr/>Service/index.test</span></a></li>
 <li><a href="../modules/services_AutomationsService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Automations<wbr/>Service</span></a></li>
 <li><a href="../modules/services_CommentsService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Comments<wbr/>Service</span></a></li>
 <li><a href="../modules/services_CommentsService_create_comment_dto.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Comments<wbr/>Service/create-<wbr/>comment-<wbr/>dto</span></a></li>
@@ -385,6 +403,7 @@
 <li><a href="../modules/services_ResourcesService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Resources<wbr/>Service</span></a></li>
 <li><a href="../modules/services_RolesService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Roles<wbr/>Service</span></a></li>
 <li><a href="../modules/services_RolesService_create_update_role_dto.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Roles<wbr/>Service/create-<wbr/>update-<wbr/>role-<wbr/>dto</span></a></li>
+<li><a href="../modules/services_SecuritySettingsService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Security<wbr/>Settings<wbr/>Service</span></a></li>
 <li><a href="../modules/services_SettingsService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Settings<wbr/>Service</span></a></li>
 <li><a href="../modules/services_TasksService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Tasks<wbr/>Service</span></a></li>
 <li><a href="../modules/services_TasksService_dto_create_task_table_settings_dto.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>services/<wbr/>Tasks<wbr/>Service/dto/create-<wbr/>task-<wbr/>table-<wbr/>settings.dto</span></a></li>
