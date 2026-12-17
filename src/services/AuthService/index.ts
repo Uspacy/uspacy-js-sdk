@@ -9,7 +9,7 @@ import { IResponseJwt } from '../../models/jwt';
 import { IAfterOauthResponse } from '../../models/oauthIntegrations';
 import { IPortal } from '../../models/portal';
 import { IResponseWithMessage } from '../../models/response';
-import { IAuthSession, SESSION_HEADER } from '../../models/session';
+import { IAuthSession, IRevokePasswordSessionsResponse, SESSION_HEADER } from '../../models/session';
 import { IBill, ICountry, IDiscountCoupon, IPortalSubscription, IStripeRedirect, ITariff, IVatInfo } from '../../models/tariffs';
 import { IUser } from '../../models/user';
 import { ICreatePortalDto } from './dto/create-portal.dto';
@@ -114,6 +114,16 @@ export class AuthService {
 	 */
 	revokeOtherSessions() {
 		return this.httpClient.client.post<IResponseWithMessage>(`${this.namespace}/auth/sessions/revoke_others`);
+	}
+
+	/**
+	 * Sign out every session on this portal that was not signed in with Google (app installs keep working).
+	 * For owners and admins after password sign-in is turned off in the portal settings;
+	 * the server refuses it (409) while password sign-in is on or when the caller's own session is not a Google one
+	 * @returns the number of sessions signed out
+	 */
+	revokePasswordSessions() {
+		return this.httpClient.client.post<IRevokePasswordSessionsResponse>(`${this.namespace}/auth/sessions/revoke_password`);
 	}
 
 	/**

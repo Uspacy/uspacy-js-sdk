@@ -43,11 +43,17 @@ export interface ISessionBlockedDetail {
 export type SessionKind = 'web' | 'mobile' | 'api' | 'app_install' | 'oauth';
 
 /**
+ * How a session signed in; null for app installs and sessions older than the field
+ */
+export type SessionAuthMethod = 'password' | 'google';
+
+/**
  * A signed-in session of the current user on the portal
  */
 export interface IAuthSession {
 	id: string;
 	kind: SessionKind | string;
+	authMethod?: SessionAuthMethod | null;
 	/**
 	 * the session of the token that asked
 	 */
@@ -58,6 +64,13 @@ export interface IAuthSession {
 	expiresAt: string;
 	userAgent: string | null;
 	ip: string | null;
+}
+
+/**
+ * Answer of `revokePasswordSessions`
+ */
+export interface IRevokePasswordSessionsResponse {
+	revoked: number;
 }
 
 /**
