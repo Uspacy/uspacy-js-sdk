@@ -15,6 +15,7 @@ export interface IApp {
 	developer_name: string;
 	developer_link: string;
 	integration_token: string;
+	available_to_employees?: boolean;
 }
 
 export interface IAppsFilter {
