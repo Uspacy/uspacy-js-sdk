@@ -96,21 +96,25 @@ export interface IUserFieldAccess {
 	edit: boolean;
 }
 
-export type FieldDisplay = 'always' | 'filled' | 'conditional';
+export type FieldDisplay = 'always' | 'not_visible' | 'conditionals';
 
 export interface IRelativeDateValues {
 	time_label: string[];
-	period?: number[];
+	from?: number;
+	to?: number;
 }
 
 export interface IFieldCondition {
-	display: FieldDisplay;
 	params: ISmartFilters;
+}
+
+export interface IFieldVisibility extends Partial<IFieldCondition> {
+	display: FieldDisplay;
 }
 
 export interface IFieldSettings {
 	date_display?: 'date' | 'datetime';
-	visible_if?: IFieldCondition | null;
+	visible_if?: IFieldVisibility | null;
 	required_if?: IFieldCondition | null;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	[key: string]: any;
