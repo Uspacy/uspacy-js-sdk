@@ -2,18 +2,26 @@ import { injectable } from 'tsyringe';
 
 import { HttpClient } from '../../core/HttpClient';
 import {
+	EScheduledMessageStatus,
 	FetchMessagesRequest,
 	GoToMessageRequest,
+	IAutoReplySettings,
 	IChat,
 	IChatNote,
 	ICreateQuickAnswerDTO,
+	ICreateScheduledMessage,
 	ICreateWidgetData,
 	ICursorPaginatedChats,
 	IFetchChatsParams,
 	IGetQuickAnswerParams,
 	IQuickAnswer,
 	IRelatedChatItem,
+	IScheduledMessage,
+	IUpdateAutoReplySettings,
+	IUpdateScheduledMessage,
+	IUpdateWidgetEmailFallback,
 	IUserSettings,
+	IWidgetEmailFallback,
 } from '../../models/messenger';
 import { ITask } from '../../models/tasks';
 
@@ -36,7 +44,8 @@ export class MessengerService {
 	}
 
 	/**
-	 * Get a cursor (keyset) paginated page of external chats for one status bucket.
+	 * Get a cursor (keyset) paginated page of external chats for one status bucket, or of the
+	 * user's pinned chats in any status (`externalStatuses: 'pinned'`, a single page).
 	 * Hits the same `/chats` endpoint but engages cursor mode (`cursor`/`limit` present)
 	 * and returns ICursorPaginatedChats: `{ pinned?, data, nextCursor, hasNext }`.
 	 * Pass `externalStatuses` as a single status ('active' | 'undistributed' | 'inactive').
@@ -124,6 +133,112 @@ export class MessengerService {
 	 */
 	updateWidget(data: ICreateWidgetData) {
 		return this.httpClient.client.patch(`${this.namespace}/widgets/${data.id}`, data);
+	}
+
+	/**
+	 * Get the email fallback of a widget (ADMIN/OWNER)
+	 * @param widgetId widget id
+	 * @returns replies the visitor misses go to their email: settings and the last error
+	 */
+	getWidgetEmailFallback(widgetId: ICreateWidgetData['id']) {
+		return this.httpClient.client.get<IWidgetEmailFallback>(`${this.namespace}/widgets/:widgetId/email-fallback`, {
+			urlParams: { widgetId },
+		});
+	}
+
+	/**
+	 * Save the email fallback of a widget (ADMIN/OWNER). Enabling needs a paid tariff (402 otherwise)
+	 * and a mailbox the caller may send from (400 otherwise); letters go out on the caller's behalf.
+	 * @param widgetId widget id
+	 * @param data settings
+	 * @returns saved settings
+	 */
+	updateWidgetEmailFallback(widgetId: ICreateWidgetData['id'], data: IUpdateWidgetEmailFallback) {
+		return this.httpClient.client.put<IWidgetEmailFallback>(`${this.namespace}/widgets/:widgetId/email-fallback`, data, {
+			urlParams: { widgetId },
+		});
+	}
+
+	/**
+	 * Get the auto-replies of an external line (defaults, all off, when never saved)
+	 * @param externalLineId external line id, e.g. a widget's externalLine
+	 * @returns settings
+	 */
+	getAutoReplies(externalLineId: string) {
+		return this.httpClient.client.get<IAutoReplySettings>(`${this.namespace}/auto-replies/:externalLineId`, {
+			urlParams: { externalLineId },
+		});
+	}
+
+	/**
+	 * Save the auto-replies of an external line (ADMIN/OWNER)
+	 * @param externalLineId external line id
+	 * @param data settings
+	 * @returns saved settings
+	 */
+	updateAutoReplies(externalLineId: string, data: IUpdateAutoReplySettings) {
+		return this.httpClient.client.put<IAutoReplySettings>(`${this.namespace}/auto-replies/:externalLineId`, data, {
+			urlParams: { externalLineId },
+		});
+	}
+
+	/**
+	 * Schedule a message to a chat
+	 * @param chatId chat id
+	 * @param data message and its send time
+	 * @returns scheduled message
+	 */
+	createScheduledMessage(chatId: IChat['id'], data: ICreateScheduledMessage) {
+		return this.httpClient.client.post<IScheduledMessage>(`${this.namespace}/chats/:chatId/scheduled-messages`, data, {
+			urlParams: { chatId },
+		});
+	}
+
+	/**
+	 * Get the caller's scheduled messages of a chat
+	 * @param chatId chat id
+	 * @param status pending (default) come soonest first, the others latest first
+	 * @returns scheduled messages
+	 */
+	getScheduledMessages(chatId: IChat['id'], status?: EScheduledMessageStatus) {
+		return this.httpClient.client.get<IScheduledMessage[]>(`${this.namespace}/chats/:chatId/scheduled-messages`, {
+			urlParams: { chatId },
+			params: status ? { status } : undefined,
+		});
+	}
+
+	/**
+	 * Change a pending scheduled message (author only); a new sendAt reschedules it
+	 * @param id scheduled message id
+	 * @param data changes
+	 * @returns scheduled message
+	 */
+	updateScheduledMessage(id: IScheduledMessage['id'], data: IUpdateScheduledMessage) {
+		return this.httpClient.client.patch<IScheduledMessage>(`${this.namespace}/scheduled-messages/:id`, data, {
+			urlParams: { id },
+		});
+	}
+
+	/**
+	 * Cancel a pending scheduled message (author only)
+	 * @param id scheduled message id
+	 * @returns cancelled scheduled message
+	 */
+	deleteScheduledMessage(id: IScheduledMessage['id']) {
+		return this.httpClient.client.delete<IScheduledMessage>(`${this.namespace}/scheduled-messages/:id`, {
+			urlParams: { id },
+		});
+	}
+
+	/**
+	 * Send a pending scheduled message right away (author only)
+	 * @param id scheduled message id
+	 * @returns scheduled message
+	 */
+	sendScheduledMessageNow(id: IScheduledMessage['id']) {
+		return this.httpClient.client.post<IScheduledMessage>(`${this.namespace}/scheduled-messages/:id/send-now`, undefined, {
+			urlParams: { id },
+		});
 	}
 
 	/**
