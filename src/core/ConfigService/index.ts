@@ -8,7 +8,6 @@ import { IStorageService } from '../../models/storage-service';
 export class ConfigService {
 	private defaultConfig: IConfig = {
 		appPrefix: 'USPACY.APP',
-		couchDbUrl: 'https://couchdb.uspacy.tech',
 	};
 	constructor(private readonly _config?: IConfig) {}
 
@@ -25,7 +24,6 @@ interface IConfigDefault {
 	appPrefix: string;
 	storageService?: IStorageService;
 	sessionStorageService?: ISessionStorage;
-	couchDbUrl: string;
 }
 
 export interface IConfig extends Partial<IConfigDefault> {}

@@ -119,7 +119,7 @@ class Uspacy {
 		public readonly securitySettingsService: SecuritySettingsService,
 	) {}
 
-	static createInstance(config?: Omit<IConfig, 'couchDbUrl'>) {
+	static createInstance(config?: IConfig) {
 		container.register(ConfigService, { useValue: new ConfigService(config) });
 		return container.resolve(this);
 	}

@@ -16,7 +16,6 @@ PouchDB.plugin(PouchDBIndexeddb);
 
 @injectable()
 export class PouchdbService {
-	private namespace = '/settings-backend/v1';
 	constructor(private readonly tokenService: TokensService) {}
 
 	async getPartitionKey(type: string) {
@@ -26,19 +25,6 @@ export class PouchdbService {
 
 	async db(dbName: string) {
 		return new PouchDB(dbName, { adapter: 'idb' });
-	}
-
-	async remoteDb(dbName: string) {
-		const docodedToken = await this.tokenService.decodeToken();
-		const token = await this.tokenService.getToken();
-		const url = `https://${docodedToken.domain}${this.namespace}/${dbName}`;
-
-		return new PouchDB(url, {
-			fetch: async (dbUrl, opts) => {
-				opts.headers = { Authorization: `Bearer ${token}` };
-				return PouchDB.fetch(dbUrl, opts);
-			},
-		});
 	}
 
 	async get<T>(dbName: string, _id: string) {
