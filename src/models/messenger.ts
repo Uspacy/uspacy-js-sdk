@@ -1,5 +1,5 @@
 import { IFile } from './files';
-import { IFormField, IPredefinedField } from './forms';
+import { IFormField, IFormLanguage, IPredefinedField } from './forms';
 
 export interface IExternalLine {
 	externalId: string;
@@ -304,6 +304,19 @@ export interface IWidgetSocialItem {
 	};
 }
 
+export type WidgetDistributionMethod = 'all' | 'sequential';
+
+export interface IWidgetAccessMember {
+	id: number;
+	authUserId: number;
+}
+
+export interface IWidgetAccessSettings {
+	allUsers: boolean;
+	distributionMethod: WidgetDistributionMethod;
+	members: IWidgetAccessMember[];
+}
+
 export interface ICreateWidgetData {
 	id?: string;
 	name: string;
@@ -321,6 +334,8 @@ export interface ICreateWidgetData {
 		operatorAvatar?: string;
 		showSignature?: boolean;
 		position?: WidgetPosition;
+		// the language of the widget and of its contact data form, the browser one when not set
+		language?: IFormLanguage;
 	};
 	config?: {
 		crmEntity: 'lead' | 'contact' | 'empty';
@@ -336,6 +351,7 @@ export interface ICreateWidgetData {
 		view?: WidgetSocialView;
 		items: IWidgetSocialItem[];
 	};
+	accessSettings?: IWidgetAccessSettings;
 }
 
 export interface ICrmConnectEntity {

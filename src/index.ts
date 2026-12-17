@@ -35,10 +35,12 @@ import { CrmTasksService } from './services/CrmTasksService';
 import { DepartmentsService } from './services/DepartmentsService';
 import { EmailService } from './services/EmailService';
 import { FilesService } from './services/FilesService';
+import { FirebaseService } from './services/FirebaseService';
 import { GroupsService } from './services/GroupsService';
 import { HistoryService } from './services/HistoryService';
 import { InvatesService } from './services/InvatesService';
 import { MarketingService } from './services/MarketingService';
+import { MentionsService } from './services/MentionsService';
 import { MessengerService } from './services/MessengerService';
 import { MigrationsService } from './services/MigrationsService';
 import { NewsFeedService } from './services/NewsFeedService';
@@ -112,6 +114,8 @@ class Uspacy {
 		public readonly marketingService: MarketingService,
 		public readonly settingsService: SettingsService,
 		public readonly reindexService: ReindexService,
+		public readonly mentionsService: MentionsService,
+		public readonly firebaseService: FirebaseService,
 		public readonly securitySettingsService: SecuritySettingsService,
 	) {}
 
@@ -122,4 +126,5 @@ class Uspacy {
 }
 
 export default Uspacy;
+export { clearReturnUrl, getReturnUrl, getSafeReturnUrl, RETURN_URL_STORAGE_KEY, saveReturnUrl, takeReturnUrl } from './helpers/returnUrl';
 export const uspacySdk = Uspacy.createInstance();
