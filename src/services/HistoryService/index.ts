@@ -1,7 +1,7 @@
 import { injectable } from 'tsyringe';
 
 import { HttpClient } from '../../core/HttpClient';
-import { IHistoryChange, IHistoryRequest, IHistoryViewRequest } from '../../models/history';
+import { IActionHistoryItem, IActionHistoryRequest, IHistoryChange, IHistoryRequest, IHistoryViewRequest } from '../../models/history';
 import { IResponseWithMeta } from '../../models/response';
 
 /**
@@ -37,5 +37,26 @@ export class HistoryService {
 		return this.httpClient.client.post(`${this.namespace}/:service/:entityTableName/:id/view`, undefined, {
 			urlParams: { service, entityTableName, id },
 		});
+	}
+
+	/**
+	 * Get the general action history of the portal
+	 * TODO(10225 backend): confirm the endpoint and its query parameters
+	 * @param params page, list, search and filters
+	 * @param signal abort signal
+	 * @returns Array of action history items with meta
+	 */
+	getActionHistory(params: IActionHistoryRequest, signal?: AbortSignal) {
+		return this.httpClient.client.get<IResponseWithMeta<IActionHistoryItem[]>>(`${this.namespace}/actions`, { params, signal });
+	}
+
+	/**
+	 * Get one item of the general action history
+	 * TODO(10225 backend): confirm the endpoint
+	 * @param id action history item id
+	 * @returns action history item
+	 */
+	getActionHistoryItem(id: string) {
+		return this.httpClient.client.get<IActionHistoryItem>(`${this.namespace}/actions/:id`, { urlParams: { id } });
 	}
 }
