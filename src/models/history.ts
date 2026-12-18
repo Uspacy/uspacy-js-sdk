@@ -74,7 +74,7 @@ export interface IActionHistoryRequest {
 	q?: string;
 	actions?: ActionHistoryType[];
 	/** [from, to] in unix seconds */
-	date?: number[];
+	date?: [number, number];
 	contributor_types?: ActionHistoryContributorType[];
 	users_ids?: string[];
 	/** entity table names, e.g. leads, deals, contacts, companies, tasks, universal */
