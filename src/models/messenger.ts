@@ -53,6 +53,8 @@ export enum EMetaEntity {
 	REEL = 'reel',
 	NOTE = 'note',
 	MEMBER = 'member',
+	/** a widget visitor rated the conversation (`meta.score`, `meta.comment`) */
+	RATING = 'rating',
 }
 
 export enum EMetaType {
@@ -108,6 +110,10 @@ export interface IMessage {
 	relations?: IRelations[];
 	status?: EMessageStatus;
 	statusText?: string;
+	/** when the widget visitor saw this reply (ms); external widget chats only */
+	clientReadAt?: number;
+	/** when this reply went to the visitor's email because they missed it (ms) */
+	emailedAt?: number;
 	ref?: {
 		chatId: string;
 		authorId: number;
@@ -134,6 +140,12 @@ export interface IMessage {
 		externalHiddenAt?: number | null;
 		// authUserId of the operator who acted last
 		externalModeratedBy?: number | null;
+		/** sent automatically (welcome, auto-reply), not written by the author */
+		is_automatic?: boolean;
+		automatic_type?: string;
+		/** EMetaEntity.RATING: the visitor's score (1–5) and comment */
+		score?: number;
+		comment?: string;
 	};
 	formData?: IMessageFormData[];
 }
@@ -191,6 +203,12 @@ export interface IChat {
 	operatorReactionTime?: number;
 	createdAt?: number;
 	responder?: number[];
+	/** the email the widget visitor gave in the widget form */
+	clientEmail?: string;
+	/** when an operator last closed the chat (ms) */
+	closedAt?: number;
+	/** the website-widget client's rating; a later close's rating replaces it */
+	rating?: IChatRating;
 }
 
 export interface IFetchChatsParams {
@@ -211,8 +229,9 @@ export interface IFetchChatsParams {
 	list?: number;
 	withoutAnswers?: boolean;
 	// Filter by external statuses (comma-separated active,inactive,undistributed).
-	// In cursor mode this must be a single status: 'active' | 'undistributed' | 'inactive'.
-	externalStatuses?: IExternalChatStatus | string;
+	// In cursor mode this must be a single folder: 'active' | 'undistributed' | 'inactive' | 'pinned'.
+	// 'pinned' is one page with the user's pinned chats of every status (no `pinned` block, no cursor).
+	externalStatuses?: IExternalChatFolder | string;
 	// Filter by member ids (comma-separated)
 	members?: string;
 	// Filter by responder ids (comma-separated)
@@ -225,6 +244,9 @@ export interface IFetchChatsParams {
 }
 
 export type IExternalChatStatus = 'active' | 'undistributed' | 'inactive';
+
+/** A folder of the external chats page: a status, or the chats the user pinned in any status. */
+export type IExternalChatFolder = IExternalChatStatus | 'pinned';
 
 /**
  * Cursor (keyset) paginated external chats response.
@@ -368,6 +390,8 @@ export interface ICreateWidgetData {
 		position?: WidgetPosition;
 		// the language of the widget and of its contact data form, the browser one when not set
 		language?: IFormLanguage;
+		// ask the visitor to rate the chat after an operator closes it, off by default
+		askRating?: boolean;
 	};
 	config?: {
 		crmEntity: 'lead' | 'contact' | 'empty';
@@ -475,3 +499,154 @@ export interface IChatNote {
 	createdAt: number;
 	messageId?: string;
 }
+
+/** When a widget visitor counts as away, for the email fallback. */
+export enum EVisitorAwayWhen {
+	/** no open chat window in a visible tab */
+	TAB_HIDDEN = 'tabHidden',
+	/** no open chat window, wherever the tab is */
+	CHAT_CLOSED = 'chatClosed',
+	/** no page with the widget open */
+	SITE_CLOSED = 'siteClosed',
+}
+
+/** Email fallback of a widget: replies the visitor missed go to their email. */
+export interface IWidgetEmailFallback {
+	widgetId: string;
+	enabled: boolean;
+	awayWhen: EVisitorAwayWhen;
+	/** minutes a reply stays unread before it is emailed */
+	delayMinutes: number;
+	/** email-client mailbox the letters go from */
+	mailboxId: number | null;
+	mailboxEmail: string | null;
+	/** the user the letters go out on behalf of (who turned the option on) */
+	senderUserId: number | null;
+	/** why the last letter failed, e.g. "Email client answered 403" */
+	lastError: string | null;
+}
+
+export interface IUpdateWidgetEmailFallback {
+	enabled: boolean;
+	awayWhen?: EVisitorAwayWhen;
+	/** 1–1440 */
+	delayMinutes?: number;
+	/** required when enabling */
+	mailboxId?: number;
+}
+
+/** A widget client's rating of a closed chat. */
+export interface IChatRating {
+	/** 1–5 */
+	score: number;
+	/** plain text, at most 1000 characters */
+	comment?: string;
+	ratedAt: number;
+	/** the chat closedAt this rating is for */
+	closedAt: number;
+	/** the chat members when it was rated */
+	operatorIds: number[];
+}
+
+/** `meta.automatic_type` of a message an external line sent by itself (`meta.is_automatic`). */
+export enum EAutomaticMessageType {
+	WELCOME = 'welcome',
+	RECEIVED = 'received',
+	OFF_HOURS = 'offHours',
+	CLOSED = 'closed',
+}
+
+export interface IAutoReplyMessage {
+	enabled: boolean;
+	/** at most 1000 characters; required when enabled */
+	text?: string;
+}
+
+export interface IWorkingInterval {
+	/** 0 = Sunday … 6 = Saturday */
+	day: number;
+	/** HH:mm */
+	from: string;
+	/** HH:mm or 24:00, exclusive, later than from */
+	to: string;
+}
+
+export interface IHoliday {
+	/** YYYY-MM-DD in the line timezone */
+	date: string;
+	name?: string;
+}
+
+export interface IUpdateAutoReplySettings {
+	/** IANA timezone of the working hours and holidays */
+	timezone: string;
+	workingHours: {
+		enabled: boolean;
+		days: IWorkingInterval[];
+	};
+	/** up to 100 */
+	holidays: IHoliday[];
+	/** once per conversation, on the client's first message */
+	received: IAutoReplyMessage;
+	/** once per off period, on a client message outside working hours or on a holiday */
+	offHours: IAutoReplyMessage;
+	/** when an operator completes the chat */
+	closed: IAutoReplyMessage;
+}
+
+/** Auto-replies of an external line (widget, Telegram, …). */
+export interface IAutoReplySettings extends IUpdateAutoReplySettings {
+	externalLineId: string;
+}
+
+export enum EScheduledMessageStatus {
+	PENDING = 'pending',
+	SENDING = 'sending',
+	SENT = 'sent',
+	FAILED = 'failed',
+	CANCELLED = 'cancelled',
+}
+
+export enum EScheduledMessageError {
+	CHAT_NOT_FOUND = 'chat_not_found',
+	NO_ACCESS = 'no_access',
+	AUTHOR_INACTIVE = 'author_inactive',
+	SEND_FAILED = 'send_failed',
+}
+
+/** A message its author scheduled; only the author sees it. */
+export interface IScheduledMessage {
+	/** the sent message gets the same id */
+	id: string;
+	chatId: string;
+	portal: string;
+	authorId: number;
+	message: string;
+	attachedFiles: IFile[];
+	parentMessage?: string;
+	mentioned: number[];
+	externalLine?: string;
+	/** ms */
+	sendAt: number;
+	status: EScheduledMessageStatus;
+	sentMessageId?: string;
+	error?: EScheduledMessageError;
+	createdAt: number;
+	updatedAt: number;
+}
+
+export interface ICreateScheduledMessage {
+	/** e.g. the entityId its files were uploaded with; generated when left out */
+	id?: string;
+	/** may be empty when attachedFiles are given */
+	message?: string;
+	attachedFiles?: IFile[];
+	parentMessage?: string;
+	mentioned?: number[];
+	/** external chats: one of the chat's externalLines, the first one by default */
+	externalLine?: string;
+	/** ms, from 1 minute to 365 days from now */
+	sendAt: number;
+}
+
+export type IUpdateScheduledMessage = Partial<Pick<ICreateScheduledMessage, 'message' | 'attachedFiles' | 'mentioned' | 'sendAt'>>;
