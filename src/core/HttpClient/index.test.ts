@@ -14,7 +14,7 @@ const UNAUTHORIZED = { message: 'Unauthorized' };
 const START = Date.UTC(2026, 8, 22, 9, 0, 0);
 const DAY = 24 * 60 * 60;
 
-type RefreshReply = number | 'network';
+type RefreshReply = number | 'network' | { status: number; data: unknown };
 
 interface ISdk {
 	axios: AxiosStatic;
@@ -29,8 +29,8 @@ interface ISdk {
 let tokenId = 0;
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 // jwt-decode only reads the payload, so the signature doesn't matter here
-const createJwt = (exp: number) => {
-	const payload = { exp, domain: 'portal.uspacy.test', jti: ++tokenId };
+const createJwt = (exp: number, iat?: number) => {
+	const payload = { exp, ...(iat && { iat }), domain: 'portal.uspacy.test', jti: ++tokenId };
 	return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}.signature`;
 };
 
@@ -117,6 +117,7 @@ const setup = async ({ rememberSession = true, tokenExpired = true, apiAcceptsTo
 			await server.refreshGate;
 			const next = server.refreshReplies.shift() ?? 200;
 			if (next === 'network') throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config, {});
+			if (typeof next === 'object') return reply(config, next.status, next.data);
 			if (next !== 200) return reply(config, next, { 401: UNAUTHORIZED, 403: TARIFF_ERROR }[next] ?? { message: 'Server Error' });
 			server.validJwt = createJwt(nowInSeconds() + DAY);
 			return reply(config, 200, { jwt: server.validJwt, refreshToken: createJwt(nowInSeconds() + 14 * DAY), expiresInSeconds: DAY });
@@ -164,6 +165,13 @@ const setup = async ({ rememberSession = true, tokenExpired = true, apiAcceptsTo
 		request: (url = API_URL, config: AxiosRequestConfig = {}) => httpClient.client.get(url, config),
 		signIn: () =>
 			new sdk.AuthService(tokensService, httpClient, sessionService).login({ email: 'user@example.test', password: 'secret', remember: true }),
+		// an access token in the last 20% of its lifetime that the API still accepts
+		storeExpiringToken: async () => {
+			const jwt = createJwt(nowInSeconds() + 10 * 60, nowInSeconds() - 50 * 60);
+			await tokensService.setToken(jwt);
+			server.validJwt = jwt;
+			return jwt;
+		},
 		// the app stores a new remember-me session, with an access token that has already expired
 		storeExpiredSession: async () => {
 			await tokensService.setToken(createJwt(nowInSeconds() - 60));
@@ -364,6 +372,57 @@ describe('HttpClient token refresh', () => {
 			expect(ctx.server.refreshCalls).toBe(0);
 			expect(ctx.server.apiAuthorizations).toEqual([`Bearer ${ctx.initialJwt}`]);
 			await ctx.expectLoggedOut();
+		});
+	});
+
+	describe('proactive refresh', () => {
+		it('refreshes a token in the last 20% of its lifetime before the request', async () => {
+			const ctx = await setup({ tokenExpired: false });
+			await ctx.storeExpiringToken();
+
+			await expect(ctx.request()).resolves.toMatchObject({ status: 200 });
+			expect(ctx.server.refreshCalls).toBe(1);
+			expect(ctx.server.apiAuthorizations).toEqual([`Bearer ${ctx.server.validJwt}`]);
+		});
+
+		it('sends the still-valid token when the proactive refresh fails, and pauses the next attempt', async () => {
+			const ctx = await setup({ tokenExpired: false });
+			const expiring = await ctx.storeExpiringToken();
+			ctx.server.refreshReplies.push(503);
+
+			await expect(ctx.request()).resolves.toMatchObject({ status: 200 });
+			await expect(ctx.request()).resolves.toMatchObject({ status: 200 });
+			expect(ctx.server.refreshCalls).toBe(1);
+			expect(ctx.server.apiAuthorizations).toEqual([`Bearer ${expiring}`, `Bearer ${expiring}`]);
+			expect(await ctx.tokensService.getToken()).toBe(expiring);
+		});
+	});
+
+	describe('a refresh blocked until the user acts', () => {
+		const blocked = { status: 403, data: { code: 'email_verification_required' } };
+
+		it('keeps the session signed in, fails the request with the reason and pauses refreshing', async () => {
+			const ctx = await setup();
+			ctx.server.refreshReplies.push(blocked);
+
+			await expect(ctx.request()).rejects.toMatchObject({ config: { url: REFRESH_URL }, response: blocked });
+			expect(await ctx.tokensService.getToken()).toBe(ctx.initialJwt);
+			expect(ctx.session.isSetRememberSession()).toBe(true);
+
+			// within the pause no new refresh is sent and the expired token is not sent either
+			await expect(ctx.request()).rejects.toMatchObject({ response: blocked });
+			expect(ctx.server.refreshCalls).toBe(1);
+			expect(ctx.server.apiAuthorizations).toEqual([]);
+		});
+
+		it('keeps the session signed in when the refresh after an API 401 is blocked', async () => {
+			const ctx = await setup({ tokenExpired: false, apiAcceptsToken: false });
+			ctx.server.refreshReplies.push(blocked);
+
+			await expect(ctx.request()).rejects.toMatchObject({ response: blocked });
+			expect(ctx.server.refreshCalls).toBe(1);
+			expect(await ctx.tokensService.getToken()).toBe(ctx.initialJwt);
+			expect(ctx.session.isSetRememberSession()).toBe(true);
 		});
 	});
 });
