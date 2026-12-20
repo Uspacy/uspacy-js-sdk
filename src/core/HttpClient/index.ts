@@ -1,6 +1,7 @@
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { injectable } from 'tsyringe';
 
+import { SESSION_BLOCKING_CODES } from '../../models/session';
 import { ConfigService } from '../ConfigService';
 import { SessionService } from '../SessionService';
 import { TokensService } from '../TokensService';
@@ -20,11 +21,14 @@ type LockManagerLike = {
 
 /**
  * refresh_token answered 401/403: auth-service rejected the refresh token or the session
- * (expired or invalid token, "The number of users in the tariff is exceeded!", ...), so the session can't continue
+ * (expired or invalid token, "The number of users in the tariff is exceeded!", ...), so the session can't continue.
+ * A 403 with a blocking code (confirm the email, set up 2FA) is not a rejection: the session stays signed in
+ * and TokensService tells the app what the user has to do
  */
 const isSessionRejected = (error: unknown) => {
 	const status = (error as AxiosError)?.response?.status;
-	return status === 401 || status === 403;
+	if (status !== 401 && status !== 403) return false;
+	return !SESSION_BLOCKING_CODES.includes(TokensService.getErrorCode(error));
 };
 
 @injectable()
@@ -34,6 +38,7 @@ export class HttpClient {
 	private static refreshFailures = 0;
 	private static refreshPausedUntil = 0;
 	private static lastRefreshError: unknown = null;
+	// @uspacy/core takes the same lock, so the two never refresh at once
 	private static readonly REFRESH_LOCK = 'uspacy-token-refresh';
 	private static readonly REFRESH_RETRY_DELAY = 2000;
 	private static readonly REFRESH_RETRY_MAX_DELAY = 60000;
@@ -135,8 +140,9 @@ export class HttpClient {
 				error.config.headers.Authorization = `Bearer ${token}`;
 				return this.client(error.config);
 			} catch (_error) {
-				// a 401/403 of the refresh has already logged out in refreshSession
-				if (!isSessionRejected(_error) && !this.sessionService.isSetRememberSession()) {
+				// a 401/403 of the refresh has already logged out in refreshSession; a refresh refused locally
+				// (bearer session without "remember me") ends the session here, as before
+				if (!isSessionRejected(_error) && !(await this.tokenService.canRefresh())) {
 					await this.logout();
 				}
 				throw _error;
@@ -158,14 +164,25 @@ export class HttpClient {
 		}
 	}
 
+	/**
+	 * Refreshes the access token in the last 20% of its lifetime, before requests start failing.
+	 * While the token is still valid a failed refresh is ignored and the request goes out with it.
+	 * Once it has expired, or a rejected refresh has logged out, the refresh error fails the request instead
+	 */
 	private async ensureFreshToken(): Promise<void> {
-		if (!HttpClient.refreshing && !(await this.tokenService.isExpired())) return;
-		await this.refreshSession(() => this.tokenService.isExpired());
+		if (!HttpClient.refreshing && !(await this.tokenService.needsRefresh())) return;
+		try {
+			await this.refreshSession(() => this.tokenService.needsRefresh());
+		} catch (error) {
+			// isExpired() is false without a token, and a 401/403 of the refresh has just removed it
+			if (!(await this.tokenService.getToken()) || (await this.tokenService.isExpired())) throw error;
+		}
 	}
 
 	/**
 	 * One refresh at a time for all requests (and all tabs, through the lock). A 401/403 ends the session.
-	 * Any other failure (5xx, network error, timeout) pauses refreshing for 2s, 4s, ... up to 60s instead of retrying on every request
+	 * Any other failure (5xx, network error, timeout, a blocked session) pauses refreshing for 2s, 4s, ... up to 60s
+	 * instead of retrying on every request
 	 */
 	private refreshSession(isNeeded: () => Promise<boolean>): Promise<void> {
 		if (HttpClient.refreshing) return HttpClient.refreshing;

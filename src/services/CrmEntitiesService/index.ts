@@ -3,11 +3,11 @@ import { injectable } from 'tsyringe';
 import { HttpClient } from '../../core/HttpClient';
 import { getMassActionsData } from '../../helpers';
 import { IEntityCardResponse } from '../../models/crm-card';
-import { IEntity, IEntityAmount, IEntityData, IEntityMainData } from '../../models/crm-entities';
+import { IEntity, IEntityAmount, IEntityData, IEntityItemUpdatePayload, IEntityMainData, IEntityMoveStage } from '../../models/crm-entities';
 import { IFilterCurrenciesAmount } from '../../models/crm-filters';
 import { IFunnel } from '../../models/crm-funnel';
 import { IKanbanBoardResponse } from '../../models/crm-kanban';
-import { IMassActions } from '../../models/crm-mass-actions';
+import { IMassActions, IMassRelatedActions } from '../../models/crm-mass-actions';
 import { IReason, IReasonsCreate, IStage } from '../../models/crm-stages';
 import { IDependenciesList } from '../../models/dependencies-list';
 import { IField } from '../../models/field';
@@ -216,6 +216,23 @@ export class CrmEntitiesService {
 	}
 
 	/**
+	 * Replicate funnel for entity
+	 * @param code entity code
+	 * @param funnelId funnel id
+	 * @param name title for the funnel copy
+	 * @returns full copy of the entity funnel
+	 * */
+	replicateEntityFunnel(code: string, funnelId: number, name?: string) {
+		return this.httpClient.client.post<IFunnel>(
+			`${this.namespace}/:code/funnel/:funnelId/replicate`,
+			{ ...(!!name && { name }) },
+			{
+				urlParams: { code, funnelId },
+			},
+		);
+	}
+
+	/**
 	 * Delete funnel for entity
 	 * @param code entity code
 	 * @param funnelId funnel id
@@ -404,9 +421,29 @@ export class CrmEntitiesService {
 	 * @param data entity item data
 	 * @returns entity item
 	 */
-	updateEntityItem(code: string, id: number, data: Partial<IEntityData>) {
+	updateEntityItem(code: string, id: number, data: IEntityItemUpdatePayload) {
 		return this.httpClient.client.patch<IEntityData>(`${this.namespace}/:code/:id`, data, {
 			urlParams: { code, id },
+		});
+	}
+
+	/**
+	 * Move entity item to stage (optionally with fail/success reason) and update its fields in one PATCH request
+	 * @param code entity code
+	 * @param id entity item id
+	 * @param stageId target stage id
+	 * @param fields other fields to update in the same request (e.g. required fields of the stage)
+	 * @param moveStage reason id / reason comment
+	 * @returns entity item
+	 */
+	updateEntityItemWithMove(code: string, id: number, stageId: number, fields: Partial<IEntityData> = {}, moveStage?: IEntityMoveStage) {
+		const reasonId = moveStage?.reason_id;
+		const reasonComment = moveStage?.reason_comment?.trim();
+		return this.updateEntityItem(code, id, {
+			...fields,
+			kanban_stage_id: stageId,
+			...(!!reasonId && { kanban_reason_id: reasonId }),
+			...(!!reasonComment && { kanban_reason_comment: reasonComment }),
 		});
 	}
 
@@ -442,6 +479,28 @@ export class CrmEntitiesService {
 	}
 
 	/**
+	 * Mass deleting entity items related to the entity item
+	 * @param code related entity code
+	 * @param relatedEntityType entity code of the card the items are related to
+	 * @param relatedEntityId entity item id of the card the items are related to
+	 * @param entityIds entity items ids to delete
+	 * @param exceptIds entity items ids to exclude from deleting
+	 * @param all should delete all related entity items
+	 * @param params query params if deleting all related entity items
+	 */
+	massRelatedEntityItemsDeletion(code: string, { relatedEntityType, relatedEntityId, entityIds, exceptIds, all, params }: IMassRelatedActions) {
+		const data = getMassActionsData({ entityIds, exceptIds, all });
+
+		const suffix = typeof params === 'string' ? `/?${params}` : '';
+
+		return this.httpClient.client.delete(`${this.namespace}/:relatedEntityType/:relatedEntityId/related/:code/mass_deletion${suffix}`, {
+			data,
+			urlParams: { code, relatedEntityType, relatedEntityId },
+			params: typeof params === 'object' ? params : undefined,
+		});
+	}
+
+	/**
 	 * Mass editing entity items
 	 * @param code entity code
 	 * @param entityIds entity items ids to edit
@@ -472,6 +531,7 @@ export class CrmEntitiesService {
 	 * @param stageId stage id
 	 * @param reasonId reason id
 	 * @returns entity item
+	 * @deprecated use updateEntityItemWithMove (PATCH entity with kanban_stage_id, kanban_reason_id and kanban_reason_comment)
 	 */
 	moveEntityItemFromStageToStage(code: string, entityId: number, stageId: number, reasonId: number | null) {
 		return this.httpClient.client.post(

@@ -28,6 +28,8 @@ export interface IFormField {
 	required?: boolean;
 	secondHintText?: string;
 	multiple?: boolean;
+	// widget only: multiplicity is disabled in the widget form, the entity field stays multiple
+	disableMultiple?: boolean;
 	localFieldCounter?: number;
 }
 
@@ -66,6 +68,8 @@ export interface IFormAfterSubmit {
 export interface IFormDesign {
 	generalColors: {
 		pageBg: string;
+		pageBgImage?: string;
+		pageBgImageName?: string;
 		formBg: string | null;
 	};
 	button: {
@@ -98,17 +102,69 @@ export interface IPredefinedField {
 	multiple?: boolean;
 }
 
+export interface IFormQueryParam {
+	fieldCode: string;
+	queryParamName: string;
+	isPredefined?: boolean;
+	fieldItemName?: string;
+	// type and multiple of a hidden field: it is not in the form or predefinedFields, the public form prepares the value by them
+	fieldType?: FieldTypes;
+	multiple?: boolean;
+}
+
+export enum EFormLanguageMode {
+	// the language of the portal (space) the form was configured in
+	SPACE = 'space',
+	// the language of the visitor's browser
+	BROWSER = 'browser',
+}
+
+export interface IFormLanguage {
+	mode: EFormLanguageMode;
+	// portal language code, used when mode is `space`
+	lng?: string;
+}
+
+export interface IFormRecaptchaSettings {
+	enabled: boolean;
+	siteKey?: string;
+	// returned only to the form owner, never written to the public form files
+	secretKey?: string;
+}
+
+export interface IFormHoneypotSettings {
+	enabled: boolean;
+	// submits faster than this (seconds, 1..60, default 3) are dropped as bots
+	minFillSeconds?: number;
+}
+
+export interface IFormEmailDomainsSettings {
+	enabled: boolean;
+	mode?: 'block';
+	// lowercase domains; a domain also blocks its subdomains
+	blocked?: string[];
+}
+
+export interface IFormSpamProtection {
+	recaptcha?: IFormRecaptchaSettings;
+	honeypot?: IFormHoneypotSettings;
+	emailDomains?: IFormEmailDomainsSettings;
+}
+
 export interface IForm {
 	id?: string;
 	name: string;
 	active: boolean;
 	config: {
-		crmEntity: 'lead' | 'contact';
+		crmEntity: 'lead' | 'contact' | string;
 		predefinedFields: IPredefinedField[];
 		fields: IFormField[];
 		other: IFormOther[];
 		after?: IFormAfterSubmit;
 		design?: IFormDesign;
+		queryParams?: IFormQueryParam[];
+		language?: IFormLanguage;
+		spamProtection?: IFormSpamProtection;
 	};
 	creared_at?: number;
 	updated_at?: number;

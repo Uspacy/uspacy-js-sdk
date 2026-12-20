@@ -1,3 +1,4 @@
+import { IFilter } from './crm-filters';
 import { IDependenciesList } from './dependencies-list';
 
 export type FieldTypes =
@@ -61,6 +62,37 @@ export type FieldTypes =
 	| 'formTextData'
 	| 'widgetTextData';
 
+export type FieldAccessLevel = 'view' | 'edit' | 'full';
+
+export type FieldAccessAction = 'view' | 'edit' | 'delete';
+
+export interface IFieldAccessFunnel {
+	stage_id: number[];
+	level: FieldAccessLevel[];
+}
+
+export interface IFieldAccess {
+	enabled: boolean;
+	level?: FieldAccessLevel[];
+	funnels?: IFieldAccessFunnel[];
+}
+
+export interface IFieldPermissionAction {
+	all: boolean;
+	roles: number[];
+	users: number[];
+}
+
+export interface IFieldPermissions {
+	view: IFieldPermissionAction;
+	edit: IFieldPermissionAction;
+}
+
+export interface IUserFieldAccess {
+	view: boolean;
+	edit: boolean;
+}
+
 export interface IField {
 	name: string;
 	code: string;
@@ -86,6 +118,9 @@ export interface IField {
 		type: 'funnel' | 'stage';
 	}[];
 	dependency?: Omit<IDependenciesList, 'name' | 'child_field_code' | 'active'>;
+	permissions?: IFieldPermissions | null;
+	access?: IFieldAccess | IUserFieldAccess;
+	filters?: IFilter;
 }
 export interface IFieldCreate {
 	name: string;
@@ -102,6 +137,7 @@ export interface IFieldCreate {
 	values?: IFieldValue[];
 	sync_fields?: ISyncField[];
 	entity_reference_id?: number;
+	access?: IFieldAccess;
 }
 
 export interface ISyncField {

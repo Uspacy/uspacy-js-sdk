@@ -1,5 +1,5 @@
 import { IFile } from './files';
-import { IFormField, IPredefinedField } from './forms';
+import { IFormField, IFormLanguage, IPredefinedField } from './forms';
 
 export interface IExternalLine {
 	externalId: string;
@@ -52,6 +52,7 @@ export enum EMetaEntity {
 	STORY = 'story',
 	REEL = 'reel',
 	NOTE = 'note',
+	MEMBER = 'member',
 }
 
 export enum EMetaType {
@@ -61,6 +62,9 @@ export enum EMetaType {
 	CREATED = 'created',
 	UPDATED = 'updated',
 	DELETED = 'deleted',
+	ADDED = 'added',
+	REMOVED = 'removed',
+	LEFT = 'left',
 }
 
 export enum EMessageStatus {
@@ -300,6 +304,19 @@ export interface IWidgetSocialItem {
 	};
 }
 
+export type WidgetDistributionMethod = 'all' | 'sequential';
+
+export interface IWidgetAccessMember {
+	id: number;
+	authUserId: number;
+}
+
+export interface IWidgetAccessSettings {
+	allUsers: boolean;
+	distributionMethod: WidgetDistributionMethod;
+	members: IWidgetAccessMember[];
+}
+
 export interface ICreateWidgetData {
 	id?: string;
 	name: string;
@@ -317,6 +334,8 @@ export interface ICreateWidgetData {
 		operatorAvatar?: string;
 		showSignature?: boolean;
 		position?: WidgetPosition;
+		// the language of the widget and of its contact data form, the browser one when not set
+		language?: IFormLanguage;
 	};
 	config?: {
 		crmEntity: 'lead' | 'contact' | 'empty';
@@ -332,6 +351,7 @@ export interface ICreateWidgetData {
 		view?: WidgetSocialView;
 		items: IWidgetSocialItem[];
 	};
+	accessSettings?: IWidgetAccessSettings;
 }
 
 export interface ICrmConnectEntity {
@@ -340,6 +360,17 @@ export interface ICrmConnectEntity {
 	owner: number;
 	title: string;
 	kanban_stage_id?: number;
+}
+
+export enum EQuickAnswerType {
+	MESSENGER = 'messenger',
+	MAIL = 'mail',
+}
+
+export enum EQuickAnswerMessageFormat {
+	MARKDOWN = 'markdown',
+	HTML = 'html',
+	HTML_TEMPLATE = 'html_template',
 }
 
 export interface IQuickAnswer {
@@ -354,6 +385,10 @@ export interface IQuickAnswer {
 	updatedAt: number;
 	id: string;
 	isOutOfQuota?: boolean;
+	type?: EQuickAnswerType;
+	mailTheme?: string;
+	attachmentFiles?: IFile[];
+	messageFormat?: EQuickAnswerMessageFormat;
 }
 
 export interface IGetQuickAnswerParams {
@@ -367,6 +402,7 @@ export interface IGetQuickAnswerParams {
 	boolean_operator?: 'AND' | 'OR';
 	q?: string;
 	includeOutOfQuota?: boolean;
+	type?: EQuickAnswerType;
 }
 
 export interface ICreateQuickAnswerDTO {
@@ -374,6 +410,10 @@ export interface ICreateQuickAnswerDTO {
 	message?: string;
 	availableForUsers?: number[];
 	availableInExternalLines?: [];
+	type?: 'messenger' | 'mail';
+	mailTheme?: string;
+	attachmentFiles?: IFile[];
+	messageFormat?: EQuickAnswerMessageFormat;
 }
 
 export interface IRelatedChatItem {
