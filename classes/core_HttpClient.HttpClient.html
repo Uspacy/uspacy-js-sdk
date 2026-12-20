@@ -37,7 +37,10 @@
 <a href="core_HttpClient.HttpClient.html#tokenService" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>token<wbr/>Service</span></a>
 <a href="core_HttpClient.HttpClient.html#REFRESH_LOCK" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>LOCK</span></a>
 <a href="core_HttpClient.HttpClient.html#REFRESH_RETRY_DELAY" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>RETRY_<wbr/>DELAY</span></a>
-<a href="core_HttpClient.HttpClient.html#nextRefreshAttempt" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>next<wbr/>Refresh<wbr/>Attempt</span></a>
+<a href="core_HttpClient.HttpClient.html#REFRESH_RETRY_MAX_DELAY" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>RETRY_<wbr/>MAX_<wbr/>DELAY</span></a>
+<a href="core_HttpClient.HttpClient.html#lastRefreshError" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>last<wbr/>Refresh<wbr/>Error</span></a>
+<a href="core_HttpClient.HttpClient.html#refreshFailures" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>refresh<wbr/>Failures</span></a>
+<a href="core_HttpClient.HttpClient.html#refreshPausedUntil" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>refresh<wbr/>Paused<wbr/>Until</span></a>
 <a href="core_HttpClient.HttpClient.html#refreshing" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>refreshing</span></a>
 </div></section>
 <section class="tsd-index-section">
@@ -48,6 +51,7 @@
 <a href="core_HttpClient.HttpClient.html#handleResponse" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>handle<wbr/>Response</span></a>
 <a href="core_HttpClient.HttpClient.html#handleResponseError" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>handle<wbr/>Response<wbr/>Error</span></a>
 <a href="core_HttpClient.HttpClient.html#logout" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>logout</span></a>
+<a href="core_HttpClient.HttpClient.html#refreshSession" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>refresh<wbr/>Session</span></a>
 <a href="core_HttpClient.HttpClient.html#setupInterceptors" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>setup<wbr/>Interceptors</span></a>
 <a href="core_HttpClient.HttpClient.html#withLock" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>with<wbr/>Lock</span></a>
 </div></section></div></details></section></section>
@@ -87,10 +91,19 @@
 <div class="tsd-signature"><span class="tsd-kind-property">REFRESH_<wbr/>LOCK</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;uspacy-token-refresh&quot;</span><span class="tsd-signature-symbol"> = &#39;uspacy-token-refresh&#39;</span></div></section>
 <section class="tsd-panel tsd-member tsd-is-private"><a id="REFRESH_RETRY_DELAY" class="tsd-anchor"></a>
 <h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <code class="tsd-tag ts-flagReadonly">Readonly</code> <span>REFRESH_<wbr/>RETRY_<wbr/>DELAY</span><a href="#REFRESH_RETRY_DELAY" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">REFRESH_<wbr/>RETRY_<wbr/>DELAY</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = ...</span></div></section>
-<section class="tsd-panel tsd-member tsd-is-private"><a id="nextRefreshAttempt" class="tsd-anchor"></a>
-<h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <span>next<wbr/>Refresh<wbr/>Attempt</span><a href="#nextRefreshAttempt" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">next<wbr/>Refresh<wbr/>Attempt</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 0</span></div></section>
+<div class="tsd-signature"><span class="tsd-kind-property">REFRESH_<wbr/>RETRY_<wbr/>DELAY</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">2000</span><span class="tsd-signature-symbol"> = 2000</span></div></section>
+<section class="tsd-panel tsd-member tsd-is-private"><a id="REFRESH_RETRY_MAX_DELAY" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <code class="tsd-tag ts-flagReadonly">Readonly</code> <span>REFRESH_<wbr/>RETRY_<wbr/>MAX_<wbr/>DELAY</span><a href="#REFRESH_RETRY_MAX_DELAY" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">REFRESH_<wbr/>RETRY_<wbr/>MAX_<wbr/>DELAY</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">60000</span><span class="tsd-signature-symbol"> = 60000</span></div></section>
+<section class="tsd-panel tsd-member tsd-is-private"><a id="lastRefreshError" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <span>last<wbr/>Refresh<wbr/>Error</span><a href="#lastRefreshError" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">last<wbr/>Refresh<wbr/>Error</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol"> = null</span></div></section>
+<section class="tsd-panel tsd-member tsd-is-private"><a id="refreshFailures" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <span>refresh<wbr/>Failures</span><a href="#refreshFailures" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">refresh<wbr/>Failures</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 0</span></div></section>
+<section class="tsd-panel tsd-member tsd-is-private"><a id="refreshPausedUntil" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <span>refresh<wbr/>Paused<wbr/>Until</span><a href="#refreshPausedUntil" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">refresh<wbr/>Paused<wbr/>Until</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 0</span></div></section>
 <section class="tsd-panel tsd-member tsd-is-private"><a id="refreshing" class="tsd-anchor"></a>
 <h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagStatic">Static</code> <code class="tsd-tag ts-flagPrivate">Private</code> <span>refreshing</span><a href="#refreshing" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">refreshing</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = null</span></div></section></section>
@@ -102,7 +115,8 @@
 <li class="tsd-signature tsd-anchor-link" id="ensureFreshToken.ensureFreshToken-1"><span class="tsd-kind-call-signature">ensure<wbr/>Fresh<wbr/>Token</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#ensureFreshToken.ensureFreshToken-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></li>
 <li class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Refreshes the access token in the last 20% of its lifetime, before requests start failing.
-After a failed attempt the next one waits a minute, unless the token has expired by then.</p>
+While the token is still valid a failed refresh is ignored and the request goes out with it.
+Once it has expired, or a rejected refresh has logged out, the refresh error fails the request instead</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4>
 <div class="tsd-comment tsd-typography"></div></li></ul></section>
@@ -156,6 +170,28 @@ After a failed attempt the next one waits a minute, unless the token has expired
 <li class="tsd-signature tsd-anchor-link" id="logout.logout-1"><span class="tsd-kind-call-signature">logout</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#logout.logout-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></li>
 <li class="tsd-description">
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private"><a id="refreshSession" class="tsd-anchor"></a>
+<h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagPrivate">Private</code> <span>refresh<wbr/>Session</span><a href="#refreshSession" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="tsd-signature tsd-anchor-link" id="refreshSession.refreshSession-1"><span class="tsd-kind-call-signature">refresh<wbr/>Session</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">isNeeded</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#refreshSession.refreshSession-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></li>
+<li class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>One refresh at a time for all requests (and all tabs, through the lock). A 401/403 ends the session.
+Any other failure (5xx, network error, timeout, a blocked session) pauses refreshing for 2s, 4s, ... up to 60s
+instead of retrying on every request</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li>
+<h5><span class="tsd-kind-parameter">isNeeded</span>: <span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol"> =&gt; </span><span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span></h5>
+<ul class="tsd-parameters">
+<li class="tsd-parameter-signature">
+<ul class="tsd-signatures">
+<li class="tsd-signature"><span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></li>
+<li class="tsd-description">
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4></li></ul></li></ul></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type ">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4>
+<div class="tsd-comment tsd-typography"></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-private"><a id="setupInterceptors" class="tsd-anchor"></a>
 <h3 class="tsd-anchor-link"><code class="tsd-tag ts-flagPrivate">Private</code> <span>setup<wbr/>Interceptors</span><a href="#setupInterceptors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24"><use href="#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-private">
@@ -205,7 +241,10 @@ After a failed attempt the next one waits a minute, unless the token has expired
 <li><a href="#tokenService" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>token<wbr/>Service</span></a></li>
 <li><a href="#REFRESH_LOCK" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>LOCK</span></a></li>
 <li><a href="#REFRESH_RETRY_DELAY" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>RETRY_<wbr/>DELAY</span></a></li>
-<li><a href="#nextRefreshAttempt" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>next<wbr/>Refresh<wbr/>Attempt</span></a></li>
+<li><a href="#REFRESH_RETRY_MAX_DELAY" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>REFRESH_<wbr/>RETRY_<wbr/>MAX_<wbr/>DELAY</span></a></li>
+<li><a href="#lastRefreshError" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>last<wbr/>Refresh<wbr/>Error</span></a></li>
+<li><a href="#refreshFailures" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>refresh<wbr/>Failures</span></a></li>
+<li><a href="#refreshPausedUntil" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>refresh<wbr/>Paused<wbr/>Until</span></a></li>
 <li><a href="#refreshing" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-1024"></use></svg><span>refreshing</span></a></li>
 <li><a href="#ensureFreshToken" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>ensure<wbr/>Fresh<wbr/>Token</span></a></li>
 <li><a href="#handleRequest" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>handle<wbr/>Request</span></a></li>
@@ -213,6 +252,7 @@ After a failed attempt the next one waits a minute, unless the token has expired
 <li><a href="#handleResponse" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>handle<wbr/>Response</span></a></li>
 <li><a href="#handleResponseError" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>handle<wbr/>Response<wbr/>Error</span></a></li>
 <li><a href="#logout" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>logout</span></a></li>
+<li><a href="#refreshSession" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>refresh<wbr/>Session</span></a></li>
 <li><a href="#setupInterceptors" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>setup<wbr/>Interceptors</span></a></li>
 <li><a href="#withLock" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-2048"></use></svg><span>with<wbr/>Lock</span></a></li></ul></div></details></div>
 <div class="site-menu">
@@ -224,6 +264,7 @@ After a failed attempt the next one waits a minute, unless the token has expired
 <div class="tsd-accordion-details">
 <ul class="tsd-nested-navigation">
 <li><a href="core_HttpClient.HttpClient.html" class="current"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><g id="icon-128"><rect fill="var(--color-icon-background)" stroke="var(--color-ts-class)" stroke-width="1.5" x="1" y="1" width="22" height="22" rx="6"></rect><path d="M11.898 16.1201C11.098 16.1201 10.466 15.8961 10.002 15.4481C9.53803 15.0001 9.30603 14.3841 9.30603 13.6001V9.64012C9.30603 8.85612 9.53803 8.24012 10.002 7.79212C10.466 7.34412 11.098 7.12012 11.898 7.12012C12.682 7.12012 13.306 7.34812 13.77 7.80412C14.234 8.25212 14.466 8.86412 14.466 9.64012H13.386C13.386 9.14412 13.254 8.76412 12.99 8.50012C12.734 8.22812 12.37 8.09212 11.898 8.09212C11.426 8.09212 11.054 8.22412 10.782 8.48812C10.518 8.75212 10.386 9.13212 10.386 9.62812V13.6001C10.386 14.0961 10.518 14.4801 10.782 14.7521C11.054 15.0161 11.426 15.1481 11.898 15.1481C12.37 15.1481 12.734 15.0161 12.99 14.7521C13.254 14.4801 13.386 14.0961 13.386 13.6001H14.466C14.466 14.3761 14.234 14.9921 13.77 15.4481C13.306 15.8961 12.682 16.1201 11.898 16.1201Z" fill="var(--color-text)"></path></g></svg><span>Http<wbr/>Client</span></a></li></ul></div></details></li>
+<li><a href="../modules/core_HttpClient_index_test.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>core/<wbr/>Http<wbr/>Client/index.test</span></a></li>
 <li><a href="../modules/core_SessionService.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>core/<wbr/>Session<wbr/>Service</span></a></li>
 <li><a href="../modules/core_SessionStorage.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>core/<wbr/>Session<wbr/>Storage</span></a></li>
 <li><a href="../modules/core_SessionStorage_browser.html"><svg class="tsd-kind-icon" viewBox="0 0 24 24"><use href="#icon-4"></use></svg><span>core/<wbr/>Session<wbr/>Storage/browser</span></a></li>
