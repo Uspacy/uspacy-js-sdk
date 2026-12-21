@@ -1,5 +1,6 @@
 import { IFilter } from './crm-filters';
 import { IDependenciesList } from './dependencies-list';
+import { ISmartFilters } from './smart-filters';
 
 export type FieldTypes =
 	| 'string'
@@ -93,6 +94,27 @@ export interface IUserFieldAccess {
 	edit: boolean;
 }
 
+export type FieldDisplay = 'always' | 'not_visible' | 'conditionals';
+
+export interface IRelativeDateValues {
+	time_label: string[];
+	from?: number;
+	to?: number;
+}
+
+export interface IFieldCondition {
+	params: ISmartFilters;
+}
+
+export interface IFieldVisibility extends Partial<IFieldCondition> {
+	display: FieldDisplay;
+}
+
+export interface IFieldSettings {
+	visible_if?: IFieldVisibility | null;
+	required_if?: IFieldCondition | null;
+}
+
 export interface IField {
 	name: string;
 	code: string;
@@ -121,6 +143,7 @@ export interface IField {
 	permissions?: IFieldPermissions | null;
 	access?: IFieldAccess | IUserFieldAccess;
 	filters?: IFilter;
+	settings?: IFieldSettings | null;
 }
 export interface IFieldCreate {
 	name: string;
