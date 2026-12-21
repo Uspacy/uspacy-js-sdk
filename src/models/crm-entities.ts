@@ -30,6 +30,7 @@ export interface IEntityMainData {
 	changed_by?: number;
 	activity_support?: boolean;
 	task_support?: boolean;
+	external_channels_support?: boolean;
 	cardBlocks?: ICardBlock[];
 	canRead?: boolean;
 }
@@ -39,6 +40,21 @@ export interface IEntityData {
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	[key: string]: any;
+}
+
+export interface IEntityMoveStage {
+	reason_id?: number | null;
+	reason_comment?: string;
+}
+
+/**
+ * Body of PATCH /crm/v1/entities/:code/:id.
+ * Stage change (and fail/success reason) is sent in the same request as other field changes.
+ */
+export interface IEntityItemUpdatePayload extends Partial<IEntityData> {
+	kanban_stage_id?: number;
+	kanban_reason_id?: number;
+	kanban_reason_comment?: string;
 }
 
 export interface IEntity {

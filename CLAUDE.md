@@ -60,7 +60,7 @@ yarn build           # catches webpack/declaration-emit failures
   - `src/core/` — HttpClient, tokens, session, storage (browser/node variants), config.
   - `src/helpers/` — shared body builders, e.g. `getMassActionsData` for mass actions.
 - **A new service is not reachable until it is added to the `Uspacy` constructor in `src/index.ts`**
-  (`public readonly xService: XService`). `CouchdbService`, `InviteService` exist but are not wired.
+  (`public readonly xService: XService`). `InviteService` exists but is not wired.
 - Write path params as `:name` in the URL and pass `{ urlParams: { name } }` in the axios config;
   HttpClient substitutes and URI-encodes them.
 - HttpClient sets `baseURL` from the JWT `domain` claim. Use `{ useAuth: false }` for unauthenticated
@@ -76,15 +76,14 @@ yarn build           # catches webpack/declaration-emit failures
     `MigrationsService` reads `refreshToken` straight from the `tokens` store, bypassing TokensService.
   - Public property names on the `Uspacy` class in `src/index.ts` (consumers call `uspacySdk.<name>`) and
     the extension interfaces `IConfig`, `IStorageService`, `ISessionStorage`.
-  - Hardcoded hosts: `getResourcesDomain` in `src/helpers` (`*.uspa.cy` / `*.staging.uspacy.tech`) and
-    `couchDbUrl` in ConfigService.
+  - Hardcoded hosts: `getResourcesDomain` in `src/helpers` (`*.uspa.cy` / `*.staging.uspacy.tech`).
   - Build/publish config: `package.json` `main` / `types` / `files`, `tsconfig*.json`, `webpack.config.js`
     (the `tsyringe` alias), `.npmrc`, `.github/workflows/*`.
 - Traps:
   - `src/index.ts` creates the `uspacySdk` singleton at import time, so module-level side effects in a
     service constructor run in every consumer.
-  - `ConfigService.config` spreads defaults **after** the user config, so `appPrefix` / `couchDbUrl`
-    passed to `createInstance` are ignored. This is intentional; do not "fix" it.
+  - `ConfigService.config` spreads defaults **after** the user config, so an `appPrefix` passed to
+    `createInstance` is ignored. This is intentional; do not "fix" it.
   - `strictNullChecks` is off, so tsc will not catch null/undefined bugs.
 - **`main` changes only through a PR** — never merge or push into `main` locally. Rollback = a PR that reverts the
   original one (GitHub "Revert" button); it bumps the version like any other PR.
