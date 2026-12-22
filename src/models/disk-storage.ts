@@ -11,7 +11,7 @@
  * The contract is docs/backend-final.uk.md (пп. 12, 13).
  */
 
-import { DiskSection, IAccessSummary, IBreadcrumb, IEntityRef, IFile, IFolder, IMassResult, IObjectLocation } from './disk';
+import { DiskSection, IAccessSummary, IBreadcrumb, IEntityRef, IFile, IFolder, IMassResult, IObjectLocation, IPeriods } from './disk';
 
 /**
  * The page window the trash and the storage listings answer with.
@@ -90,8 +90,8 @@ export interface ITrashParams {
 	type?: string;
 	owner_id?: string;
 	access?: string;
-	updated_at_period?: [number, number];
-	created_at_period?: [number, number];
+	updated_at_period?: IPeriods;
+	created_at_period?: IPeriods;
 }
 
 /**
@@ -290,5 +290,5 @@ export interface IStorageItemsParams {
 	sort?: string;
 	order?: 'asc' | 'desc';
 	q?: string;
-	[filter: string]: string | number | number[] | undefined;
+	[filter: string]: string | number | IPeriods | undefined;
 }
