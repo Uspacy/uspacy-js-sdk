@@ -23,6 +23,7 @@ import {
 	IMassMoveResult,
 	IMassResult,
 	IModuleListing,
+	IPeriods,
 	ISelection,
 	IUndoable,
 	MODULES_SECTION,
@@ -57,8 +58,8 @@ export interface IPageParams {
 	folders?: FolderOrder;
 }
 
-/** A listing's parameters: the window, plus the filter row's (see useDiskFilters); a period is a `[from, to]` pair of unix seconds. */
-export type IListingParams = IPageParams & { [filter: string]: string | number | number[] | undefined };
+/** A listing's parameters: the window, plus the filter row's (see useDiskFilters); a date filter is a list of `[from, to]` pairs. */
+export type IListingParams = IPageParams & { [filter: string]: string | number | IPeriods | undefined };
 
 /**
  * Creating a folder: a name, and exactly one destination.

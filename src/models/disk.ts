@@ -625,6 +625,8 @@ export interface IArchiveJob {
 
 // ------------------------------------------------------------ mass actions
 
+export type IPeriods = [number, number][];
+
 /**
  * The listing a «Вибрати всі N» was made in, so the server can find the
  * objects itself: a drive and folder, a search, a module drive or entity, the
@@ -639,7 +641,7 @@ export interface ISelectionScope {
 	/** With `entity_type`: the drive's things as the rows — the «Відображати: Завдання» level — not its files. */
 	entities?: boolean;
 	q?: string;
-	[filter: string]: string | number | number[] | boolean | null | undefined;
+	[filter: string]: string | number | IPeriods | boolean | null | undefined;
 }
 
 /**
