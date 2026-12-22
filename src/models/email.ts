@@ -129,6 +129,8 @@ export interface IEmailBox {
 	last_synced_at: string;
 	status: string;
 	status_before?: string;
+	/** Why letters cannot be sent from the mailbox. Independent of `status`, which is about receiving them. */
+	smtp_error_code?: 'smtp_auth_failed' | null;
 	created_at: string;
 	updated_at: string;
 	sync_freq: number;
