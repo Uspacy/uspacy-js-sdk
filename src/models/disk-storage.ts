@@ -1,26 +1,8 @@
-/**
- * The shapes the quota, the trash and the storage dashboard answer with.
- *
- * In a file of their own rather than appended to `disk.ts`, because they are a
- * different part of the product read by different screens, and because they
- * arrived together in the backend's last two phases (6 and 7) and are easier to
- * check against those phases as one file.
- *
- * snake_case both ways, as in `disk.ts`: the Disk routes run without the case
- * conversion middleware, so a key is spelled here as the server writes it.
- * The contract is docs/backend-final.uk.md (пп. 12, 13).
- */
+/** The shapes of the quota, the trash and the storage dashboard: §12 and §13 of docs/backend-final.md in disk-frontend. */
 
 import { DiskSection, IAccessSummary, IBreadcrumb, IEntityRef, IFile, IFolder, IMassResult, IObjectLocation, IPeriods } from './disk';
 
-/**
- * The page window the trash and the storage listings answer with.
- *
- * Four fields, all always present — unlike `IListingMeta`, which the older
- * listings fill from a paginator and which therefore carries an index
- * signature. These are built by hand in the controllers (`'meta' => [...]`), so
- * the type can say exactly what is there.
- */
+/** The page window of the trash and the storage listings: all four fields are always there. */
 export interface IPageMeta {
 	page: number;
 	list: number;
@@ -30,29 +12,14 @@ export interface IPageMeta {
 
 // ------------------------------------------------------------------ trash
 
-/**
- * One page of the trash: the roots of what was deleted, folders first.
- *
- * Roots, not every trashed row. Deleting a folder trashes its subtree in one
- * act, and restoring the folder brings the subtree back, so the listing shows
- * the folder and not the ten thousand things inside it (TrashListing).
- *
- * Each row carries when it was deleted (ITrashMark: `deleted_at`), and the
- * listing says how long rows are kept (`retention_days`): the «Дата видалення»
- * column and the notice over the table. Most recently deleted first unless
- * sorted (docs/backend-final.uk.md, п. 12).
- */
+/** One page of the trash, folders first: what was deleted itself, without the contents of a deleted folder (§12). */
 export interface ITrashListing {
 	folders: ITrashedFolder[];
 	files: ITrashedFile[];
 	meta: IPageMeta;
 	/** How long the trash keeps a row before destroying it — the notice over the table. */
 	retention_days?: number;
-	/**
-	 * Present on the contents of one trashed folder and absent on the trash
-	 * itself: the folder being looked into, and the trashed folders above it up
-	 * to the row the trash lists. See `DiskService.trashFolder`.
-	 */
+	/** Inside a trashed folder: that folder, and the trashed ones above it. See `DiskService.trashFolder`. */
 	folder?: ITrashedFolder | null;
 	breadcrumbs?: IBreadcrumb[];
 }
@@ -60,12 +27,7 @@ export interface ITrashListing {
 /** The thing a trashed object hung off — the «СУТНІСТЬ» chip. The same reference a file carries in a listing. */
 export type ITrashEntity = IEntityRef;
 
-/**
- * What the trash says about a row beyond what the object itself carries.
- *
- * Sent on every trash row (docs/backend-final.uk.md, п. 12). Optional only so a
- * row without them still renders — with an em dash in each of the two columns.
- */
+/** What the trash adds to a row (§12). Optional, so a row without it still renders. */
 export interface ITrashMark {
 	/** When the object was deleted. The «ДАТА ВИДАЛЕННЯ» column. */
 	deleted_at?: number | null;
@@ -76,13 +38,7 @@ export type ITrashedFolder = IFolder & ITrashMark;
 
 export type ITrashedFile = IFile & ITrashMark;
 
-/**
- * What a request for the trash may carry.
- *
- * The page window, the search (`q`) and the filter row's parameters — the
- * same vocabulary as every listing (docs/backend-final.uk.md, пп. 4, 12). A
- * parameter the server does not know is a 422, not a silent drop.
- */
+/** The page, the search and the filters, as in every listing (§4, §12). An unknown parameter is a 422. */
 export interface ITrashParams {
 	page?: number;
 	list?: number;
@@ -95,18 +51,8 @@ export interface ITrashParams {
 }
 
 /**
- * Where a restored object went, and whether that is where it was.
- *
- * `relocated` is the field that answers PRD Feature 10's sixth criterion. When
- * the folder the object was deleted from has itself gone, the object comes back
- * at the top of its drive instead, the request still succeeds, and this is
- * `true`, and the screen says so. A client that read only the 200 would tell
- * the user their file was restored and send them to look for it in a folder
- * that no longer exists.
- *
- * `folderId` is where it is now: a folder id, or null for the top of a drive.
- * Null does not by itself mean relocated — a file that was never in a folder
- * goes back to the top of its drive, which is exactly where it was.
+ * Where a restored object is now. `relocated`: its old folder is gone, so it came back to the top of its drive.
+ * A null `folder_id` alone does not mean that: the object may have been at the top before.
  */
 export interface IRestoreOutcome {
 	type?: 'folder' | 'file';
@@ -114,11 +60,7 @@ export interface IRestoreOutcome {
 	folder_id: number | null;
 	/** The drive the object is in now. */
 	section?: DiskSection | null;
-	/**
-	 * Where it is now, as «Розташування» says it (п. 3.4) — what the restore
-	 * notice's «Перейти» opens. A drive's section and a folder id cannot name a
-	 * group's root or a module drive; a place can.
-	 */
+	/** Where it is now, for the notice's «Перейти» (§3.4). Unlike a folder id, it can name a group's root or a module drive. */
 	place?: IObjectLocation | null;
 	relocated: boolean;
 }
@@ -128,12 +70,7 @@ export interface IMassRestoreResult extends IMassResult {
 	restored: (IRestoreOutcome & { type: 'folder' | 'file'; id: number })[];
 }
 
-/**
- * The emptying of the trash, which the server runs on its own once asked:
- * `total` is fixed when it starts, `purged` climbs to it, and `skipped` is what
- * this caller may see and may not destroy — somebody else's deletion on a shared
- * drive — which stays and has to be said.
- */
+/** The emptying of the trash, run by the server. `skipped`: what this caller sees but may not destroy; it stays. */
 export interface ITrashSweep {
 	status: 'running' | 'done';
 	total: number;
@@ -144,19 +81,8 @@ export interface ITrashSweep {
 // ------------------------------------------------------------------ stats
 
 /**
- * One consumption figure's address, as three fields.
- *
- * `key` is the only part a client sends back: a breakdown row hands its own key
- * to the drill-down, unchanged. It is never assembled here and never taken
- * apart here — a module key carries an entity type, which is a free string a
- * customer chose (CON-8) and may contain a colon of its own, so splitting on
- * one would be wrong for exactly the rows that matter.
- *
- * `kind` and `value` are what the key means, said by the server so that nobody
- * has to parse it. `kind` is `section`, `module` or `trash` (docs/backend-final.uk.md,
- * п. 15) and is typed as a string rather than that union on purpose: a kind
- * added later must not fail to render. The whole space is no scope at all — a
- * `segment` of null.
+ * What a consumption figure is about. `key` goes back to the server unchanged: never build or split it, an entity type
+ * may hold a colon. `kind` is `section`, `module` or `trash`; a string, so a new kind still renders.
  */
 export interface IUsageScope {
 	key: string;
@@ -165,35 +91,18 @@ export interface IUsageScope {
 }
 
 /**
- * Where the space stands against its limit, as one word.
- *
- * Four cases and two of them both mean "uploads are refused", kept apart
- * because the ways out differ: `exhausted` is fixed by freeing space or buying
- * more, `not_initialised` by a value arriving from billing that nothing the user
- * does can hurry. A union rather than a string because the screen draws each one
- * differently; the renderers still fall through to "show the backend's message"
- * for a level this file has not heard of.
+ * Where the space stands against its limit. `exhausted` and `not_initialised` both refuse uploads: there is no room left,
+ * or billing has not sent the limit yet.
  */
 export type QuotaLevel = 'not_initialised' | 'ok' | 'warning' | 'exhausted';
 
-/**
- * The two ways out the backend names, as the codes it sends.
- *
- * Both the quota (`ctas`) and a refused upload (`ctas` in the 413 body) carry
- * these, and mapping them to destinations is this application's job.
- */
+/** The ways out the server names, in the quota and in a refused upload's 413. */
 export const QUOTA_CTA = {
 	purchaseStorage: 'purchase_storage',
 	freeUpSpace: 'free_up_space',
 } as const;
 
-/**
- * The space's figures and level, for every member, in one request: the
- * sidebar's «12,6 ГБ із 50 ГБ» and the buttons under the notice. What follows
- * from the two numbers — «Вільно 37,4 ГБ» and the bar — is worked out here
- * (`availableBytes`, `usedFraction`), and the notice's words come from the
- * level (spec п. 13.3).
- */
+/** The space's figures and level, for every member (§13.3). */
 export interface IQuota {
 	level: QuotaLevel;
 	used_bytes: number;
@@ -212,14 +121,7 @@ export const usedFraction = (quota: Pick<IQuota, 'used_bytes' | 'quota_bytes'>):
 
 // ---------------------------------------------------------------- storage tab
 
-/**
- * One kind of content inside a place — video, documents, photos, the rest.
- *
- * `type` is the server's code for the bucket and `label` its sentence for it.
- * The screen colours the four it has been drawn (`video`, `documents`, `photo`,
- * `other`) and draws any other in the neutral grey, so a bucket added later
- * appears under its own name rather than disappearing.
- */
+/** One kind of content inside a place: `video`, `documents`, `photo`, `other`, or a newer one under its `label`. */
 export interface IStorageTypeUsage {
 	type: string;
 	label: string;
@@ -227,12 +129,8 @@ export interface IStorageTypeUsage {
 }
 
 /**
- * One place's share of the space: a drive, a module, the trash.
- *
- * A **partition**, unlike the breakdown above: every stored byte is counted in
- * exactly one segment, so the segments add up to `IStorageUsage.usedBytes` and
- * may be drawn as one stacked bar — which is the thing the design draws.
- * `types` splits the segment the same way and adds up to it.
+ * One place's share: a drive, a module or the trash. Every byte is in exactly one segment, so segments add up to
+ * `IStorageUsage.used_bytes`, and `types` to the segment.
  */
 export interface IStorageUsageSegment {
 	scope: IUsageScope;
@@ -276,13 +174,7 @@ export interface IStorageItems {
 	meta: IPageMeta;
 }
 
-/**
- * What the storage-wide listing may be asked for.
- *
- * `scope` is a segment's key, passed back unchanged. The rest is the listing's
- * own vocabulary — the sort keys, the search term and the filter row's
- * parameters — because the table and the header over it are the Disk's.
- */
+/** `scope` is a segment's key, sent back unchanged; the rest is as in every listing. */
 export interface IStorageItemsParams {
 	scope?: string;
 	page?: number;

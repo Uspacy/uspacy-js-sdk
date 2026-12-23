@@ -43,12 +43,7 @@ import {
 	ITrashSweep,
 } from '../../models/disk-storage';
 
-/**
- * A page window and an ordering, in the backend's own names.
- *
- * `list` is clamped to 200 by the server rather than refused: a client
- * asking for more is asking for as much as possible.
- */
+/** A page and an order. The server clamps `list` to 200. */
 export interface IPageParams {
 	page?: number;
 	list?: number;
@@ -58,23 +53,15 @@ export interface IPageParams {
 	folders?: FolderOrder;
 }
 
-/** A listing's parameters: the window, plus the filter row's (see useDiskFilters); a date filter is a list of `[from, to]` pairs. */
+/** The page and the filters; a date filter is a list of `[from, to]` pairs. */
 export type IListingParams = IPageParams & { [filter: string]: string | number | IPeriods | undefined };
 
-/**
- * Creating a folder: a name, and exactly one destination.
- *
- * The destination is spread into the body because the wire format is flat —
- * `{ name, parent_id }` or `{ name, section }` — and the union is what stops a
- * third combination from being expressible. See FolderDestination.
- */
+/** A name and exactly one destination, flat on the wire: `{ name, parent_id }` or `{ name, section }`. */
 export type ICreateFolder = { name: string } & FolderDestination;
 
 /**
- * Where an object's access lives. A file, a folder or a drive by its id in the
- * path; a module's thing by its type and id in the query string, because an
- * entity type is whatever a customer named a smart object and must not decide
- * which route matches.
+ * Where an object's access lives: by id in the path, or by type and id in the query for a module's entity,
+ * whose type is a customer's own name.
  */
 const accessRoute = (type: ShareableType, id: ShareableId): { path: string; params?: Record<string, string> } =>
 	typeof id === 'object'
@@ -82,18 +69,8 @@ const accessRoute = (type: ShareableType, id: ShareableId): { path: string; para
 		: { path: `/disk/${type}/${id}` };
 
 /**
- * The Disk's API (`files-backend`). Every key travels in snake_case, both ways.
- * Each method answers with the http client's response, as the SDK's services do.
- *
- * The transport is the SDK's `HttpClient` — authentication, token refresh, the
- * tenant header — and only the method surface is local. The same surface is
- * `uspacySdk.diskService` in `@uspacy/sdk`; see `./sdkDisk`.
- *
- * One user action is one request: everything over several objects takes an
- * `ISelection` (see `mass*`), and everything a notice can take back answers with
- * an `undo_token` for `undo`.
- *
- * @see docs/backend-final.uk.md
+ * The Disk's API (files-backend). Keys travel in snake_case, both ways.
+ * The contract is docs/backend-final.md in disk-frontend; § below are its sections.
  */
 @injectable()
 export class DiskService {
@@ -103,12 +80,12 @@ export class DiskService {
 
 	// ---------------------------------------------------------------- listing
 
-	/** A section's top; with `q` or a filter — a search through the whole section (п. 2.2). */
+	/** A section's top; with `q` or a filter — a search through the whole section (§2.2). */
 	listSection(section: DiskSection, params: IListingParams = {}) {
 		return this.httpClient.client.get<IDiskListing>(`${this.namespace}/disk/${encodeURIComponent(section)}`, { params });
 	}
 
-	/** A folder; with `q` or a filter — a search through it and its subfolders (п. 2.2). */
+	/** A folder; with `q` or a filter — a search through it and its subfolders (§2.2). */
 	listFolder(section: DiskSection, folderId: number, params: IListingParams = {}) {
 		return this.httpClient.client.get<IDiskListing>(`${this.namespace}/disk/${encodeURIComponent(section)}/folders/${folderId}`, { params });
 	}
@@ -120,13 +97,7 @@ export class DiskService {
 		return this.httpClient.client.get<IModuleListing>(`${this.namespace}/disk/${MODULES_SECTION}/drives`, { params });
 	}
 
-	/**
-	 * The things in one module drive, as folders.
-	 *
-	 * The drive travels as a value, never as a path segment: an entity type is
-	 * whatever a customer named a smart object, and in a path it would decide
-	 * which route matched.
-	 */
+	/** The things in one module drive, as folders. The type goes in the query: it is a customer's own name. */
 	moduleEntities(entityType: string, params: IPageParams = {}) {
 		return this.httpClient.client.get<IModuleListing>(`${this.namespace}/disk/${MODULES_SECTION}/entities`, {
 			params: { ...params, entity_type: entityType },
@@ -162,11 +133,7 @@ export class DiskService {
 		return this.httpClient.client.post<IFolder>(`${this.namespace}/folders`, body);
 	}
 
-	/**
-	 * A dropped folder's whole tree, made in one request before its files go up.
-	 *
-	 * Parents precede their children in `paths`; one transaction; same names are allowed (п. 6.3).
-	 */
+	/** A dropped folder's whole tree in one transaction. Parents come first in `paths`; same names are allowed (§6.3). */
 	createFolderTree(destination: FolderDestination, paths: string[]) {
 		return this.httpClient.client.post<{ folders: IFolderTreeEntry[] }>(`${this.namespace}/folders/tree`, { ...destination, paths });
 	}
@@ -176,17 +143,16 @@ export class DiskService {
 	}
 
 	/**
-	 * A namesake where it lands is no obstacle — another folder with its own id.
-	 * `new_folder`: «Створити нову папку» in the move dialog — the folder is made and this one moved
-	 * into it in one transaction, and the undo takes both back (п. 6.1).
+	 * A namesake at the destination is no obstacle. `new_folder` makes the folder and moves this one into it
+	 * in one transaction; the undo takes both back (§6.1).
 	 */
 	moveFolder(folderId: number, destination: IMassMoveDestination) {
 		return this.httpClient.client.post<{ folder: IFolder } & IUndoable>(`${this.namespace}/folders/${folderId}/move`, destination);
 	}
 
-	/** With its subtree, beside the original or in the copier's «Мій диск» — the server picks (п. 6.5). */
+	/** With its subtree, beside the original or in the copier's «Мій диск» — the server picks (§6.5). */
 	copyFolder(folderId: number) {
-		return this.httpClient.client.post<IFolder>(`${this.namespace}/folders/${folderId}/copy`, {});
+		return this.httpClient.client.post<IFolder>(`${this.namespace}/folders/${folderId}/copy`);
 	}
 
 	/** Into the trash, with the subtree. */
@@ -195,25 +161,14 @@ export class DiskService {
 		return this.httpClient.client.delete<IUndoable>(`${this.namespace}/folders/${folderId}`);
 	}
 
-	/**
-	 * Past the trash, with the subtree.
-	 *
-	 * A path of its own rather than a flag on the soft delete: an unknown flag
-	 * would be dropped and the folder soft deleted while the dialog said it was
-	 * gone for good, which is the one lie the user cannot check. Nothing to take
-	 * back: the answer is a 204 and the folder is gone (п. 7.2).
-	 */
+	/** Past the trash, with the subtree; answers 204 and has no undo (§7.2). */
 	deleteFolderPermanently(folderId: number) {
 		return this.httpClient.client.delete<void>(`${this.namespace}/folders/${folderId}/permanent`);
 	}
 
 	// ------------------------------------------------------------------ files
 
-	/**
-	 * Where a folder is for the person asking: their own drive, the company's,
-	 * or «Доступні мені». A link to a folder carries no section — the owner's
-	 * `personal` is somebody else's own drive — so the page asks this first.
-	 */
+	/** Which section a folder is in for this viewer. A link to a folder carries no section, so the page asks first. */
 	locateFolder(folderId: number) {
 		return this.httpClient.client.get<IFolderLocation>(`${this.namespace}/disk/folders/${folderId}/locate`);
 	}
@@ -223,12 +178,8 @@ export class DiskService {
 	}
 
 	/**
-	 * One file into a folder or a drive's root.
-	 *
-	 * A request per file on purpose: the queue shows each file's progress and
-	 * cancels each on its own, and the server reserves quota per file. `signal`
-	 * is what makes «Скасувати» true — an aborted request is not stored and
-	 * releases its reservation. `onProgress` reports 0..100.
+	 * One file per request: the queue shows progress and cancels each on its own, and quota is reserved per file.
+	 * An aborted `signal` stores nothing and releases the reservation. `onProgress` reports 0..100.
 	 */
 	uploadFile(file: File, destination: UploadDestination, onProgress?: (percent: number) => void, signal?: AbortSignal) {
 		const form = new FormData();
@@ -257,9 +208,9 @@ export class DiskService {
 		return this.httpClient.client.post<{ file: IFile } & IUndoable>(`${this.namespace}/files/${fileId}/move`, destination);
 	}
 
-	/** Beside the original or in the copier's «Мій диск» — the server picks and names it «… (копія)» (п. 6.5). */
+	/** Beside the original or in the copier's «Мій диск» — the server picks and names it «… (копія)» (§6.5). */
 	copyFile(fileId: number) {
-		return this.httpClient.client.post<IFile>(`${this.namespace}/files/${fileId}/copy`, {});
+		return this.httpClient.client.post<IFile>(`${this.namespace}/files/${fileId}/copy`);
 	}
 
 	// TODO: in release 1 `DELETE /files/{id}` is the shared route and answers no `undo_token`; delete through `massDelete`.
@@ -267,15 +218,12 @@ export class DiskService {
 		return this.httpClient.client.delete<IUndoable>(`${this.namespace}/files/${fileId}`);
 	}
 
-	/** See deleteFolderPermanently on why this is a path of its own. */
+	/** Past the trash; no undo (§7.2). */
 	deleteFilePermanently(fileId: number) {
 		return this.httpClient.client.delete<void>(`${this.namespace}/files/${fileId}/permanent`);
 	}
 
-	/**
-	 * A short-lived address to show the file from (`inline`) or to save it
-	 * (`attachment`). Asking for one records the file as opened by this viewer.
-	 */
+	/** A short-lived address to show the file (`inline`) or save it (`attachment`). Asking records the file as opened. */
 	signedUrl(fileId: number, disposition: Disposition) {
 		return this.httpClient.client.get<{ url: string }>(`${this.namespace}/files/${fileId}/signed-url`, { params: { disposition } });
 	}
@@ -287,27 +235,20 @@ export class DiskService {
 		return this.httpClient.client.post<IMassResult>(`${this.namespace}/disk/mass_deletion`, { selection, permanent });
 	}
 
-	/**
-	 * «Перемістити» over a selection — or «Створити нову папку», which names a
-	 * folder to make and moves everything into it in the same transaction.
-	 */
+	/** `destination` may name a new folder («Створити нову папку»), made in the same transaction. */
 	massMove(selection: ISelection, destination: IMassMoveDestination) {
 		return this.httpClient.client.post<IMassMoveResult>(`${this.namespace}/disk/mass_move`, { selection, destination });
 	}
 
 	/**
 	 * «Надати доступ» over a selection.
-	 * TODO: off for now — not in the selection bar or in docs/backend-final.uk.md; kept to bring back.
+	 * TODO: off for now — not in the selection bar or in docs/backend-final.md; kept to bring back.
 	 */
 	massAccess(selection: ISelection, access: IAccessSettings) {
 		return this.httpClient.client.post<IMassResult>(`${this.namespace}/disk/mass_access`, { selection, access });
 	}
 
-	/**
-	 * «Завантажити» over a selection, or on one folder: starts the archive, as
-	 * CRM's export starts a file (п. 5.3). One file in the selection answers
-	 * `done` at once, with that file's own address.
-	 */
+	/** Starts the archive of a selection or one folder (§5.3). A single file answers `done` at once with its own address. */
 	archive(selection: ISelection) {
 		return this.httpClient.client.post<IArchiveJob>(`${this.namespace}/disk/archive`, { selection });
 	}
@@ -339,7 +280,7 @@ export class DiskService {
 	}
 
 	/** «Налаштувати» / «Додати зовнішнє посилання»: made at once, so its address can be copied before saving. */
-	createExternalLink(type: ShareableType, id: ShareableId, payload: IExternalLinkPayload = {}) {
+	createExternalLink(type: ShareableType, id: ShareableId, payload?: IExternalLinkPayload) {
 		const { path, params } = accessRoute(type, id);
 
 		return this.httpClient.client.post<IExternalLink>(`${this.namespace}${path}/external-links`, payload, { params });
@@ -374,12 +315,12 @@ export class DiskService {
 		return this.httpClient.client.get<ITrashListing>(`${this.namespace}/disk/trash/folders/${folderId}`, { params });
 	}
 
-	/** «Відновити» over one row or many, each under its own name (п. 12). */
+	/** «Відновити» over one row or many, each under its own name (§12). */
 	restoreFromTrash(selection: ISelection) {
 		return this.httpClient.client.post<IMassRestoreResult>(`${this.namespace}/disk/trash/mass_restore`, { selection });
 	}
 
-	/** «Видалити остаточно» over one row or many — final, nothing to take back (п. 12). */
+	/** «Видалити остаточно» over one row or many — final, nothing to take back (§12). */
 	purgeFromTrash(selection: ISelection) {
 		return this.httpClient.client.post<IMassResult>(`${this.namespace}/disk/trash/mass_deletion`, { selection });
 	}

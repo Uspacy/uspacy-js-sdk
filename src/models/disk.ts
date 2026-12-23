@@ -1,104 +1,33 @@
 /**
- * The shapes the Disk API actually answers with.
- *
- * Keys are snake_case on the wire in both directions, as the backend writes
- * them: the Disk's routes run no case converter, and neither does this client.
- * Every date is a unix time in seconds, as CRM sends it; null is "none".
- * The contract is docs/backend-final.uk.md.
- *
- * @see files-backend app/Http/Resources/
+ * The shapes the Disk API answers with. Keys are snake_case both ways; a date is unix seconds, null is "none".
+ * The contract is docs/backend-final.md in disk-frontend; § below are its sections.
  */
 
-/**
- * Which drive is being looked at.
- *
- * A string rather than a closed union, and that is not laziness. Backend CON-8
- * forbids the product from holding a whitelist of sections or entity types
- * anywhere: a module added after release has to appear without a code change.
- * The named constants below are the two that are structural — every space has
- * exactly one of each — and everything else comes from `/disk/modules/drives`.
- */
+/** A drive by its code. A plain string: the backend may add sections without a change here. */
 export type DiskSection = string;
 
 export const COMPANY_SECTION = 'company';
 export const PERSONAL_SECTION = 'personal';
 
-/**
- * The two assembled views the design lists between the structural drives and
- * the modules: everything somebody shared with me, and what I touched last.
- *
- * Sections by address and not by nature — neither has a root a folder could be
- * created in, which is why neither is a `RootSection` below. They are named
- * here rather than spelled out at each call site for the same reason the two
- * structural drives are, and the mock answers both so the screens are
- * reviewable; the live backend has to grow them before the rows can ship.
- */
+/** Assembled views: what was shared with me, and what I touched last. They have no root, so nothing is created in them. */
 export const SHARED_SECTION = 'shared';
 export const RECENT_SECTION = 'recent';
 
 /**
- * The section every module drive lives under — and there is exactly one of it.
- *
- * This is the correction that matters most in F4, so it is worth stating
- * plainly: **a module drive is not a section.** `DiskSection` has four values on
- * the backend and `modules` is one of them; the drive within it is addressed by
- * `entity_type` carried as a *value*, never as a path segment.
- *
- * The reason is the backend's, and it applies here unchanged. An entity type is
- * a free string with no whitelist (CON-8) — it is whatever a customer once named
- * a smart object, in whatever alphabet, possibly containing a slash. In a path
- * it would decide which route matched: a type called `folders` would collide
- * with `/drive/:section/folders/:folderId`, and a type with a slash would not
- * route at all. Neither failure arrives with a deploy; both arrive the day
- * somebody names a smart object badly, in production, to one customer.
- *
- * So the drive travels in the query: `?module=` in the page's own address —
- * not `?type=`, which is the filter row's «Тип файла» — and `entity_type` in
- * the API's (docs/backend-final.uk.md, п. 10).
+ * The one section all module drives live under. A drive in it is named by `entity_type`, sent as a value and never in
+ * a path: the type is a customer's own name and may hold a slash (§10).
  */
 export const MODULES_SECTION = 'modules';
 
-/**
- * The two drives that can hold a folder at their top level.
- *
- * Not a violation of the CON-8 rule above, and worth saying why, because it
- * looks like one. "Shared with me" and the module drives are views assembled
- * from shares and from entity attachments — they have no root row, so there is
- * nothing for a folder to be created in. The backend says the same thing with
- * `Rule::in([SECTION_COMPANY, SECTION_PERSONAL])`, so this mirrors a server
- * rule rather than inventing a client one. CON-8 forbids a local list of
- * *modules*; this is a list of the two structural drives, which is a closed set
- * by construction.
- */
+/** The two drives that can hold a folder at their top. The server has the same rule. */
 export type RootSection = typeof COMPANY_SECTION | typeof PERSONAL_SECTION;
 
 export const isRootSection = (section: DiskSection): section is RootSection => section === COMPANY_SECTION || section === PERSONAL_SECTION;
 
-/**
- * Where a folder is going: inside another folder, or at the top of a drive.
- *
- * A union rather than one object with two optional fields, and that is the whole
- * point of the type. The backend refuses a request carrying both — `parent_id`
- * is `prohibits:section`, and `section` is `required_without:parent_id`
- * (FolderDestinationRequest) — and it refuses one carrying neither. An object
- * with two optionals can express both of those, so the rule would only be
- * enforced at runtime, in a 422 that a user discovers on the caller's behalf.
- *
- * The backend's reason for the exclusivity is worth keeping in view here: a
- * folder's section is derived from its parent, so a request naming both is
- * either redundant or contradictory, and quietly preferring one is how a client
- * comes to believe it filed something in the company drive that went into a
- * personal one.
- */
+/** Where a folder goes: into a folder, to the top of a drive, or to a group's root. Exactly one; the server refuses both. */
 export type FolderDestination = { parent_id: number } | { section: RootSection } | IEntityRoot;
 
-/**
- * The root of a group's disk, as a place: what «Нова папка» and «Новий файл»
- * at the top of a group put things into (docs/backend-final.uk.md, п. 11). A
- * group's own folders are ordinary folders under it, named by `parent_id` as
- * any folder is. Groups are the one module whose entities have a root of
- * their own; any other `entity_type` here is refused.
- */
+/** The root of a group's disk (§11). Only groups have one; any other `entity_type` is refused. */
 export interface IEntityRoot {
 	entity_type: string;
 	entity_id: string;
@@ -107,11 +36,7 @@ export interface IEntityRoot {
 export const isEntityRoot = (destination: FolderDestination | MoveDestination): destination is IEntityRoot =>
 	'entity_id' in destination && !('source' in destination);
 
-/**
- * A module thing's source an upload can land in: the «Завдання» folder of a
- * group's disk. Files only — a source has no folders of its own — and the
- * file is the entity's, under that source (docs/backend-final.uk.md, п. 11).
- */
+/** An entity's source an upload can land in, such as a group's «Завдання» (§11). Files only: a source has no folders. */
 export interface IEntityDestination {
 	entity_type: string;
 	entity_id: string;
@@ -123,16 +48,7 @@ export type UploadDestination = FolderDestination | IEntityDestination;
 
 export const isEntityDestination = (destination: UploadDestination): destination is IEntityDestination => 'source' in destination;
 
-/**
- * A module drive as the place something is moved to.
- *
- * The design's "Виберіть куди перемістити" lists the modules under the two
- * drives and lets any of them — and any of their sub-drives — be chosen, so the
- * picker offers them and the move is sent as it was picked. A module drive has
- * no root row for a folder to be created in, which is why this is not a
- * `FolderDestination`: only a move can name it, and a backend that cannot file
- * an object under a module answers with a refusal the dialog shows.
- */
+/** A module drive as the place something is moved to. Only a move can name it: there is no root to create a folder in. */
 export type ModuleDestination = { section: typeof MODULES_SECTION; entity_type: string };
 
 /** Everywhere a move can end. */
@@ -142,8 +58,8 @@ export const isModuleDestination = (destination: MoveDestination): destination i
 	'section' in destination && 'entity_type' in destination && destination.section === MODULES_SECTION;
 
 /** Whether two destinations name the same place. */
-export const sameDestination = (one: MoveDestination | null, other: MoveDestination | null): boolean => {
-	if (one === null || other === null) {
+export const sameDestination = (one?: MoveDestination | null, other?: MoveDestination | null): boolean => {
+	if (!one || !other) {
 		return false;
 	}
 
@@ -163,7 +79,7 @@ export const sameDestination = (one: MoveDestination | null, other: MoveDestinat
 };
 
 /**
- * Sort keys (п. 4): the sort menu and the table headers share them. `date` is the
+ * Sort keys (§4): the sort menu and the table headers share them. `date` is the
  * section's date (change / share / view); `size` of a folder is its subtree's.
  */
 export type DiskSortKey = 'name' | 'date' | 'created_at' | 'size';
@@ -175,8 +91,7 @@ export interface ISortState {
 	order: SortOrder;
 }
 
-/** What the backend defaults to when a listing names no ordering. */
-/** Newest first, folders still ahead of files. */
+/** The server's order when a listing names none: newest first, folders ahead of files. */
 export const DEFAULT_SORT: ISortState = { sort: 'date', order: 'desc' };
 
 /** The sort menu's «Папки»: folders before files (default) or mixed with them. */
@@ -184,24 +99,13 @@ export type FolderOrder = 'first' | 'mixed';
 
 export const DEFAULT_FOLDER_ORDER: FolderOrder = 'first';
 
-/** A row of a page in display order (`sequence`, п. 2.2). */
+/** A row of a page in display order (`sequence`, §2.2). */
 export interface IRowRef {
 	type: 'folder' | 'file';
 	id: number;
 }
 
-/**
- * Who can reach an object, as the server's own sentence — «Усі в Просторі»,
- * «Лише ви», a department's name. The design's «ДОСТУП» column.
- *
- * `code` is for the few things the UI does with the answer other than print
- * it; `label` arrives translated and is rendered as it is, so a kind of
- * access added later appears under its own name.
- */
-/**
- * Who reaches a row, by the widest of what lets them: the whole space,
- * departments, roles, chosen people, the thing's participants, or the owner alone.
- */
+/** Who reaches a row, by the widest of what lets them in; `participants` are the entity's. */
 export type AccessCode = 'space' | 'private' | 'role' | 'structure' | 'users' | 'participants';
 
 /** The «Доступ» column's account of a row; its words are built from the code and the ids (useAccessLabel). */
@@ -211,25 +115,11 @@ export interface IAccessSummary {
 	role_ids?: number[];
 	/** With `structure`: the departments chosen. */
 	department_ids?: number[];
-	/**
-	 * Whether somebody other than the owner reaches the object through a grant
-	 * or through the entity it hangs off — the design's «shared» mark on a
-	 * folder's tile. The server's call, like the rest of the summary: a company
-	 * drive's folder is everybody's by the drive's own rule and is not marked,
-	 * a folder somebody shared out of it is.
-	 */
+	/** Whether somebody besides the owner reaches it through a grant or its entity: the «shared» mark on a tile. */
 	shared?: boolean;
 }
 
-/**
- * Where an object lives: the folder it is in, or its drive when it sits at the
- * top of one — the details panel's «Розташування».
- *
- * `label` is the folder's or the drive's name as the server would print it;
- * `folderId` is null at a drive's root. Sent by the server because neither a
- * file nor a folder carries its parent, and a drive's name is not something
- * this side may derive from a section code (CON-8).
- */
+/** Where an object lives, «Розташування»: its folder, or its drive when `folder_id` is null. `label` is printed as sent. */
 export interface IObjectLocation {
 	label: string;
 	section: DiskSection;
@@ -248,13 +138,9 @@ export interface IFolder {
 	creator_id: number | null;
 	created_at: number | null;
 	updated_at: number | null;
-	/**
-	 * Who can reach the folder — the «ДОСТУП» column (docs/backend-final.uk.md,
-	 * п. 3.3). The column is drawn only for a listing that sends it on at least
-	 * one row.
-	 */
+	/** Who can reach the folder: the «ДОСТУП» column (§3.3), drawn when at least one row has it. */
 	access?: IAccessSummary | null;
-	/** The folder or drive this one sits in (п. 3.4); see IObjectLocation. */
+	/** The folder or drive this one sits in (§3.4); see IObjectLocation. */
 	place?: IObjectLocation | null;
 	/** The module thing the folder belongs to: its group, or a module drive (`id: null`). Null for a folder of no module. */
 	entity?: IEntityRef | null;
@@ -276,11 +162,8 @@ export interface IFolder {
 }
 
 /**
- * `url` has two shapes and the one that arrives depends on a backend flag:
- * a permanent public storage URL while `secure_delivery_enabled` is off, and the
- * authenticated delivery route once it is on. Neither is what a download should
- * navigate to — see DiskService.signedUrl() — and only the first can be loaded
- * as it is. See isDirectlyLoadable.
+ * `url` is a permanent public address or the authenticated delivery route, depending on a backend flag.
+ * To open or save a file, use `DiskService.signedUrl`.
  */
 export interface IFile {
 	id: number;
@@ -294,9 +177,9 @@ export interface IFile {
 	url: string;
 	width: number | null;
 	height: number | null;
-	/** Who can reach the file — the «ДОСТУП» column (п. 3.3); see IFolder.access. */
+	/** Who can reach the file — the «ДОСТУП» column (§3.3); see IFolder.access. */
 	access?: IAccessSummary | null;
-	/** The folder or drive the file sits in (п. 3.4); see IObjectLocation. */
+	/** The folder or drive the file sits in (§3.4); see IObjectLocation. */
 	place?: IObjectLocation | null;
 	/** When the record was created — the panel's «Створено». */
 	created_at?: number | null;
@@ -322,10 +205,7 @@ export interface IRowPermissions {
 
 /** The thing a file hangs off, as its owning service names it. */
 export interface IEntityRef {
-	/**
-	 * The thing in its owning service — a string, a chat message's id is not a
-	 * number; null for an object in a module drive without a thing of its own.
-	 */
+	/** A string: a chat message's id is not a number. Null for an object in a module drive without an entity of its own. */
 	id: string | null;
 	/** Which kind of thing: `tasks`, `leads`, `chat`, `groups`, a smart object's table… — the drive itself when `id` is null. */
 	entity_code: string;
@@ -357,19 +237,7 @@ export interface IBreadcrumb {
 	permissions?: IRowPermissions | null;
 }
 
-/**
- * The window a listing came from — the same four fields the trash answers
- * with, snake_case like every other key.
- *
- * `list` is the size the *server* used, which is not always the size that
- * was asked for — it clamps to 200 rather than refusing — so a pager must
- * compute its range from this and never from the number it sent. `last_page` is
- * how a client knows the forward arrow has somewhere to go without fetching
- * the next page to find out.
- *
- * The index signature stays: this is a server shape and a field added to it
- * must not make the type stop compiling here.
- */
+/** The page a listing came from. `list` is the size the server used: it clamps to 200, so count pages from this. */
 export interface IListingMeta {
 	page: number;
 	list: number;
@@ -382,55 +250,20 @@ export interface IDiskListing {
 	section: DiskSection;
 	folder: IFolder | null;
 	breadcrumbs: IBreadcrumb[];
-	/**
-	 * True when the trail was cut at the first ancestor the viewer may not see.
-	 *
-	 * A folder shared out of somebody's private drive is reachable; the folders
-	 * above it are not, and their names describe a drive the viewer has no
-	 * business seeing — so the backend stops the trail there. It says so with
-	 * this flag precisely so a client does not present a cut trail as a whole
-	 * one, which is the one place in the Disk where a partial path would read as
-	 * a complete one.
-	 */
+	/** True when the trail is cut at the first ancestor the viewer may not see. */
 	breadcrumbs_truncated: boolean;
 	folders: IFolder[];
 	files: IFile[];
 	/** The page's rows in display order; absent means folders then files. */
 	sequence?: IRowRef[];
 	meta: IListingMeta;
-	/**
-	 * The thing whose files these are — `GET /disk/modules` with `entity_id`
-	 * (п. 10.3): its name for the path, «Про папку» and what the viewer may do
-	 * with it, whatever page of the drive's things it is on.
-	 */
+	/** With `entity_id` (§10.3): the entity whose files these are. */
 	entity?: IModuleNode | null;
 }
 
 /**
- * One entry in the module projection: a drive, or an entity inside one.
- *
- * The two levels are one type because the backend serialises them with one
- * function — a drive is "the files attached to things of this type", an entity
- * is "the files attached to this one thing", and the only structural difference
- * is that `entityId` is null on a drive. That nullability *is* the level, and it
- * is the only honest way to ask which one you are holding.
- *
- * `name` is a label the backend resolved; the frontend must not map a type to a
- * label of its own, for the CON-8 reason above. A type nobody has taught the
- * backend about still arrives here with something renderable — which is what
- * `nameResolved` is for: when it is false, `name` is the identifier rather than
- * a name, and a UI that wants to draw a placeholder differently has the fact it
- * needs instead of having to guess from the shape of the string.
- *
- * ## This type used to be `{ id, name, [key: string]: unknown }`
- *
- * There is no `id` on the wire and there never was — the fields are
- * `entity_type`, `entity_id`, `name`, `name_resolved`, `file_count`. The index
- * signature is what let that compile: it types every access as `unknown` rather
- * than as an error, so `entry.id` was `undefined` at runtime and `string` to the
- * compiler, and useDrives turned it into the literal string `'undefined'` for
- * every module drive in the sidebar. An index signature on a response type is
- * not permissiveness, it is the deletion of the check the type existed for.
+ * An entry of the modules listing: a drive, or an entity inside one when `entity_id` is set.
+ * `name` is the server's label, or only the identifier when `name_resolved` is false.
  */
 export interface IModuleNode {
 	/** The address, never the title. Rendering this shows a service identifier. */
@@ -442,28 +275,11 @@ export interface IModuleNode {
 	name_resolved: boolean;
 	/** Files under this node *this viewer may see*, which is not the total. */
 	file_count: number;
-	/**
-	 * The drives this one groups, when it groups any — the second level the
-	 * sidebar draws under "Центр комунікацій".
-	 *
-	 * Optional and absent rather than empty on a leaf, because "this drive has
-	 * no sub-drives" and "this response does not describe sub-drives" are the
-	 * same thing to a reader and the server says neither today: `/disk/modules/
-	 * drives` answers one flat list. Which drives group which is the owning
-	 * service's knowledge, not this repository's (CON-8), so it arrives here as
-	 * data or not at all — see docs/backend-final.uk.md.
-	 *
-	 * A child is a drive in its own right, addressed by its own `entityType`
-	 * exactly like its parent. The nesting is presentation; it buys the UI no
-	 * new vocabulary.
-	 */
+	/** The drives this one groups, such as those under «Центр комунікацій»; absent on a leaf. */
 	children?: IModuleNode[];
-	/**
-	 * When this entity's files were last touched, as the design's date column
-	 * shows it. Absent where the projection does not carry it.
-	 */
+	/** When its files were last touched; absent where the listing does not carry it. */
 	modified_at?: number | null;
-	/** Who touched them last. Absent for the same reason. */
+	/** Who touched them last. */
 	owner_id?: number | null;
 	/** Who can reach the entity's files — its participants — and so whether its tile carries the «shared» mark. */
 	access?: IAccessSummary | null;
@@ -490,11 +306,7 @@ export interface IModuleListing {
 	meta: IListingMeta;
 }
 
-/**
- * How storage should serve a signed URL: shown in place, or saved. The
- * backend's `Disposition` enum verbatim — it is validated with `Rule::enum`, so
- * anything else is a 422 rather than a fallback.
- */
+/** How storage serves a signed URL: shown in place, or saved. */
 export type Disposition = 'inline' | 'attachment';
 
 export type ShareableType = 'file' | 'folder' | 'drive' | 'entity';
@@ -505,24 +317,12 @@ export interface IEntityKey {
 	entity_id: string;
 }
 
-/**
- * What names the thing being shared: a file's or a folder's id, or — for a
- * whole drive — its section. A drive has no row and so no numeric id; the
- * design's «Надати доступ» on «Мій диск» shares the caller's own personal
- * drive, which the section says completely.
- */
+/** What names the thing being shared: an id, a whole drive's section, or an entity's key. */
 export type ShareableId = number | RootSection | IEntityKey;
 
 /**
- * The five rows of the design's "Доступ" list.
- *
- * - `view` — see it, open it, download it;
- * - `create` — add files and folders inside; a folder's, a drive's and a module
- *   thing's, never a file's, which has no inside;
- * - `edit` — change it: rename it, replace it, move it;
- * - `delete` — delete it;
- * - `full` — «Повний доступ»: every other verb the object has, and the right to
- *   manage its access. Granted on its own: the other four together are not it.
+ * What «Доступ» can allow: see and download, add inside, change, delete.
+ * `full` is all of these and managing the access itself; the other four together are not `full`.
  */
 export type ShareVerb = 'view' | 'create' | 'edit' | 'delete' | 'full';
 
@@ -531,16 +331,7 @@ export const SHARE_VERBS: ShareVerb[] = ['view', 'create', 'edit', 'delete', 'fu
 /** What «Доступ» can allow on a kind of object: everything but `create` on a file, which has no inside. */
 export const verbsFor = (type: ShareableType): ShareVerb[] => (type === 'file' ? SHARE_VERBS.filter((verb) => verb !== 'create') : [...SHARE_VERBS]);
 
-/**
- * The sharing panel's card, and under «Вибрати користувачів» the way people
- * are chosen (spec п. 8.1) — the same words as `IAccessSummary.code`:
- *
- * - `private` — «Лише ви»: the drive's own rule is off and nobody else is chosen;
- * - `role` — «За роллю»: the people with the roles in `role_ids`;
- * - `structure` — «За організаційною структурою»: departments (`department_ids`);
- * - `users` — «Окремі користувачі»: the people in `user_ids`;
- * - `space` — «Усі в Просторі»: everybody in the space.
- */
+/** Who the sharing panel lets in (§8.1): the owner alone, chosen roles, departments or people, or the whole space. */
 export type AccessMode = 'private' | 'role' | 'structure' | 'users' | 'space';
 
 /** The three ways «Вибір користувачів» offers. */
@@ -550,12 +341,7 @@ export const CHOOSE_MODES: ChooseMode[] = ['role', 'structure', 'users'];
 
 export const isChooseMode = (mode: AccessMode | null | undefined): mode is ChooseMode => CHOOSE_MODES.includes(mode as ChooseMode);
 
-/**
- * Who is chosen and what they may do — the same in a read and in a save.
- * Only the mode's own lists are filled; the others are
- * empty. `permissions` is the one «Доступ» for everybody chosen, or for the
- * whole space; empty under «Лише ви».
- */
+/** Who is chosen and what they may do. Only the mode's own list is filled; `permissions` is one for all of them. */
 export interface IAccessSettings {
 	mode: AccessMode;
 	role_ids: number[];
@@ -567,12 +353,7 @@ export interface IAccessSettings {
 /** Nobody chosen, nothing allowed: the lists a mode leaves empty, to spread a mode's own over. */
 export const NO_ONE: Omit<IAccessSettings, 'mode' | 'permissions'> = { role_ids: [], department_ids: [], user_ids: [] };
 
-/**
- * One external link, with its own term and switch. `url` arrives every time.
- *
- * A link has no access level of its own: whoever holds it may look at the file
- * or folder and download it — the one level there is.
- */
+/** An external link with its own term and switch. It has one level of access: look and download. */
 export interface IExternalLink {
 	id: number;
 	url: string;
@@ -590,14 +371,7 @@ export interface IExternalLinkPayload {
 /** A link as the panel saves it: which one, and everything it should now say. */
 export type IExternalLinkSettings = { id: number } & Required<IExternalLinkPayload>;
 
-/**
- * Everything the sharing panel shows, read in one request and saved in one.
- *
- * Saving is a replacement: who is chosen, what they may do and the links not
- * in the body are gone afterwards. That is what makes «Зберегти» one request
- * and one transaction, whatever the user changed. Names are not sent: the
- * panel takes them from the platform's lists of roles, departments and people.
- */
+/** Everything the sharing panel shows. A save replaces it whole: what is left out is removed. */
 export interface IAccessState extends IAccessSettings {
 	/** Whose object it is — named under «Лише ви» when the viewer may not choose it. */
 	owner_id: number | null;
@@ -627,11 +401,7 @@ export interface IArchiveJob {
 
 export type IPeriods = [number, number][];
 
-/**
- * The listing a «Вибрати всі N» was made in, so the server can find the
- * objects itself: a drive and folder, a search, a module drive or entity, the
- * trash — and the filter row's parameters, as the listing sent them.
- */
+/** The listing a «Вибрати всі» was made in, with its search and filters, so the server finds the objects itself. */
 export interface ISelectionScope {
 	section?: DiskSection;
 	folder_id?: number | null;
@@ -645,10 +415,8 @@ export interface ISelectionScope {
 }
 
 /**
- * Which objects a mass action is about — as CRM's mass actions take them.
- *
- * Either the ids that were ticked, or the whole listing a «Вибрати всі» was made
- * in, minus what was unticked afterwards. A folder stands for its subtree.
+ * What a mass action is about, as in CRM: the ticked ids, or a whole listing minus the unticked.
+ * A folder stands for its subtree.
  */
 export type ISelection =
 	| {
@@ -677,10 +445,7 @@ export interface IMassFailure {
 	message: string;
 }
 
-/**
- * The answer to a mass action: what was done, what was not and why, and how
- * to take it back. A refusal on one object does not stop the others.
- */
+/** What was done, what was not and why, and how to take it back. One refusal does not stop the rest. */
 export interface IMassResult {
 	done: { folders: number[]; files: number[]; entities?: IEntityKey[] };
 	failed: IMassFailure[];
@@ -712,14 +477,8 @@ export interface IFolderTreeEntry {
 }
 
 /**
- * One of the places an entity's files come from, drawn as a folder: a group's
- * «Стрічка новин» and «Завдання».
- *
- * A group's files are not attached to the group itself. They hang off its
- * posts and its tasks, and the design's Disk tab on a group shows those two as
- * folders with the files inside. Which sources an entity has, and what they
- * are called, is the owning service's knowledge (CON-8), so they arrive as
- * data: `code` is what the files request is narrowed by, `name` is printed.
+ * A place an entity's files come from, drawn as a folder: a group's «Стрічка новин» and «Завдання».
+ * `code` narrows the files request.
  */
 export interface IEntitySource {
 	code: string;
@@ -731,10 +490,7 @@ export interface IEntitySource {
 	access?: IAccessSummary | null;
 }
 
-/**
- * Where a folder is for the viewer (`…/locate`, п. 2.5): the drive, and for a
- * group's folder the group it is in, so a link opens it inside that group.
- */
+/** Where a folder is for the viewer (§2.5): its drive, and for a group's folder the group. */
 export interface IFolderLocation {
 	section: DiskSection;
 	folder_id: number;
@@ -742,14 +498,9 @@ export interface IFolderLocation {
 	entity_id?: string | null;
 }
 
-/**
- * The top of a group's disk (п. 11): its sources — «Стрічка новин»,
- * «Завдання» — and, after them, the group's own folders and files, one page
- * of them at a time. `permissions` is what the viewer may do at the root:
- * `create` is what «Додати» there needs.
- */
+/** The top of a group's disk (§11): its sources, then its own folders and files. `permissions` are the viewer's at the root. */
 export interface IEntityRootListing {
-	/** The group itself (п. 11): its name for the path, «Про папку», its rights. */
+	/** The group itself (§11): its name for the path, «Про папку», its rights. */
 	group?: IModuleNode | null;
 	sources: IEntitySource[];
 	folders: IFolder[];
