@@ -1,6 +1,6 @@
 /** The shapes of the quota, the trash and the storage dashboard: §12 and §13 of docs/backend-final.md in disk-frontend. */
 
-import { DiskSection, IAccessSummary, IBreadcrumb, IEntityRef, IFile, IFolder, IMassResult, IObjectLocation, IPeriods } from './disk';
+import { DiskSection, IAccessSummary, IBreadcrumb, IEntityRef, IFile, IFolder, IMassResult, IObjectLocation, IPeriods, IRowRef } from './disk';
 
 /** The page window of the trash and the storage listings: all four fields are always there. */
 export interface IPageMeta {
@@ -12,10 +12,12 @@ export interface IPageMeta {
 
 // ------------------------------------------------------------------ trash
 
-/** One page of the trash, folders first: what was deleted itself, without the contents of a deleted folder (§12). */
+/** One page of the trash: what was deleted itself, without the contents of a deleted folder (§12). */
 export interface ITrashListing {
 	folders: ITrashedFolder[];
 	files: ITrashedFile[];
+	/** The rows in display order: the newest deletion first, folders and files together. */
+	sequence?: IRowRef[];
 	meta: IPageMeta;
 	/** How long the trash keeps a row before destroying it — the notice over the table. */
 	retention_days?: number;
@@ -60,7 +62,7 @@ export interface IRestoreOutcome {
 	folder_id: number | null;
 	/** The drive the object is in now. */
 	section?: DiskSection | null;
-	/** Where it is now, for the notice's «Перейти» (§3.4). Unlike a folder id, it can name a group's root or a module drive. */
+	/** Where it is now, for the notice's «Перейти» (§3.1). Unlike a folder id, it can name a group's root or a module drive. */
 	place?: IObjectLocation | null;
 	relocated: boolean;
 }
@@ -171,6 +173,8 @@ export interface IStorageItems {
 	segment: Pick<IStorageUsageSegment, 'scope' | 'label' | 'label_resolved'> | null;
 	folders: IStorageFolder[];
 	files: IStorageFile[];
+	/** The page's rows in display order. */
+	sequence?: IRowRef[];
 	meta: IPageMeta;
 }
 
