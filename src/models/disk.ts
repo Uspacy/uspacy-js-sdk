@@ -423,6 +423,13 @@ export interface IUploadDestination {
 	source: string | null;
 }
 
+/** What the storage answered a part: whether the object is whole, and how many bytes it holds when it said so. */
+export interface IUploadPartResult {
+	complete: boolean;
+	/** Null where the answer did not say or the browser does not let it be read. */
+	persisted: number | null;
+}
+
 /** An upload going straight into storage in parts (§6.4.1). */
 export interface IUpload {
 	id: string;

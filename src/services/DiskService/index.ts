@@ -29,6 +29,7 @@ import {
 	ISharedFile,
 	IUndoable,
 	IUpload,
+	IUploadPartResult,
 	IUploadStart,
 	MODULES_SECTION,
 	ShareableId,
@@ -241,8 +242,9 @@ export class DiskService {
 	/**
 	 * Sends one part of an upload straight to its storage session — not through the API: no token, no base URL, the
 	 * session address is the credential. `start` is the part's first byte in the file, `total` the file's size.
-	 * `onProgress` reports the part's bytes sent so far. Answers `incomplete` (308: more to come) or `complete` (the
-	 * object is whole); anything else rejects, and getUpload says where to go on from.
+	 * `onProgress` reports the part's bytes sent so far. Answers whether the object is complete (200/201) or more is to
+	 * come (308), and, where the storage said it and the browser lets it be read, how many bytes it holds: it may keep
+	 * fewer than were sent. Anything else rejects, and getUpload says where to go on from.
 	 */
 	async uploadPart(
 		uploadUrl: string,
@@ -251,7 +253,7 @@ export class DiskService {
 		total: number,
 		onProgress?: (loaded: number) => void,
 		signal?: AbortSignal,
-	): Promise<'incomplete' | 'complete'> {
+	): Promise<IUploadPartResult> {
 		const response = await partClient.put(uploadUrl, part, {
 			signal,
 			headers: {
@@ -262,7 +264,16 @@ export class DiskService {
 			validateStatus: (status) => status === 308 || status === 200 || status === 201,
 		});
 
-		return response.status === 308 ? 'incomplete' : 'complete';
+		if (response.status !== 308) {
+			return { complete: true, persisted: total };
+		}
+
+		// `bytes=0-N`: N+1 bytes are in. Null without the header — none taken, or hidden from the page: the two
+		// cannot be told apart here, and getUpload answers either.
+		const range = response.headers?.range;
+		const held = typeof range === 'string' ? /^bytes=0-(\d+)$/.exec(range) : null;
+
+		return { complete: false, persisted: held ? Number(held[1]) + 1 : null };
 	}
 
 	renameFile(fileId: number, name: string) {
