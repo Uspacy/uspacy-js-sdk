@@ -25,6 +25,7 @@ import {
 	IModuleListing,
 	IPeriods,
 	ISelection,
+	ISharedFile,
 	IUndoable,
 	MODULES_SECTION,
 	ShareableId,
@@ -49,7 +50,7 @@ export interface IPageParams {
 	list?: number;
 	sort?: DiskSortKey;
 	order?: SortOrder;
-	/** «Папки» in the sort menu; sent only as `mixed`. */
+	/** «Папки» in the sort menu; `first` is the server's default. */
 	folders?: FolderOrder;
 }
 
@@ -69,7 +70,7 @@ const accessRoute = (type: ShareableType, id: ShareableId): { path: string; para
 		: { path: `/disk/${type}/${id}` };
 
 /**
- * The Disk's API (files-backend). Keys travel in snake_case, both ways.
+ * The Disk's API (files-backend). Keys travel in snake_case, both ways; only an upload answers in camelCase.
  * The contract is docs/backend-final.md in disk-frontend; § below are its sections.
  */
 @injectable()
@@ -187,7 +188,7 @@ export class DiskService {
 
 		Object.entries(destination).forEach(([key, value]) => form.append(key, String(value)));
 
-		return this.httpClient.client.post<IFile[]>(`${this.namespace}/files`, form, {
+		return this.httpClient.client.post<ISharedFile[]>(`${this.namespace}/files`, form, {
 			signal,
 			onUploadProgress: (event) => {
 				// `total` is absent when the length is not known; leave the bar
@@ -315,12 +316,12 @@ export class DiskService {
 		return this.httpClient.client.get<ITrashListing>(`${this.namespace}/disk/trash/folders/${folderId}`, { params });
 	}
 
-	/** «Відновити» over one row or many, each under its own name (§12). */
+	/** «Відновити» over one row or many, each under its own name (§12). Explicit ids only: `all: false`. */
 	restoreFromTrash(selection: ISelection) {
 		return this.httpClient.client.post<IMassRestoreResult>(`${this.namespace}/disk/trash/mass_restore`, { selection });
 	}
 
-	/** «Видалити остаточно» over one row or many — final, nothing to take back (§12). */
+	/** «Видалити остаточно» over one row or many — final, nothing to take back (§12). Explicit ids only: `all: false`. */
 	purgeFromTrash(selection: ISelection) {
 		return this.httpClient.client.post<IMassResult>(`${this.namespace}/disk/trash/mass_deletion`, { selection });
 	}

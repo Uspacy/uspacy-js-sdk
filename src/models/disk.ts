@@ -80,7 +80,7 @@ export const sameDestination = (one?: MoveDestination | null, other?: MoveDestin
 
 /**
  * Sort keys (§4): the sort menu and the table headers share them. `date` is the
- * section's date (change / share / view); `size` of a folder is its subtree's.
+ * section's date (change / share / last action); `size` of a folder is its subtree's.
  */
 export type DiskSortKey = 'name' | 'date' | 'created_at' | 'size';
 
@@ -108,7 +108,7 @@ export interface IRowRef {
 /** Who reaches a row, by the widest of what lets them in; `participants` are the entity's. */
 export type AccessCode = 'space' | 'private' | 'role' | 'structure' | 'users' | 'participants';
 
-/** The «Доступ» column's account of a row; its words are built from the code and the ids (useAccessLabel). */
+/** The «Доступ» column's account of a row; its words are built from the code and the ids. */
 export interface IAccessSummary {
 	code: AccessCode;
 	/** With `role`: the roles chosen. */
@@ -130,6 +130,9 @@ export interface IObjectLocation {
 	entity_id?: string | null;
 }
 
+/** What a viewer can last have done with a file or a folder. */
+export type RecentAction = 'opened' | 'uploaded' | 'modified' | 'created';
+
 export interface IFolder {
 	id: number;
 	name: string;
@@ -138,9 +141,9 @@ export interface IFolder {
 	creator_id: number | null;
 	created_at: number | null;
 	updated_at: number | null;
-	/** Who can reach the folder: the «ДОСТУП» column (§3.3), drawn when at least one row has it. */
+	/** Who can reach the folder: the «ДОСТУП» column (§3.1), drawn when at least one row has it. */
 	access?: IAccessSummary | null;
-	/** The folder or drive this one sits in (§3.4); see IObjectLocation. */
+	/** The folder or drive this one sits in (§3.1); see IObjectLocation. */
 	place?: IObjectLocation | null;
 	/** The module thing the folder belongs to: its group, or a module drive (`id: null`). Null for a folder of no module. */
 	entity?: IEntityRef | null;
@@ -154,8 +157,11 @@ export interface IFolder {
 	restricted?: boolean;
 	/** What this viewer may do with the folder; the menus offer only that. */
 	permissions?: IRowPermissions | null;
-	/** When this viewer last opened the folder — «Останні». */
+	/** When this viewer last opened the folder. */
 	last_opened_at?: number | null;
+	/** What this viewer last did with it and when: «Останні» (§2.4). */
+	last_action?: RecentAction | null;
+	last_action_at?: number | null;
 	/** «Доступні мені»: when the grant that brought it here was made, and by whom. */
 	shared_at?: number | null;
 	shared_by?: number | null;
@@ -171,20 +177,23 @@ export interface IFile {
 	owner_id: number | null;
 	creator_id: number | null;
 	original_filename: string;
-	/** When the file's content last changed. */
+	/** When the file was last replaced, renamed or moved. */
 	last_modified: number | null;
 	size: number;
 	url: string;
 	width: number | null;
 	height: number | null;
-	/** Who can reach the file — the «ДОСТУП» column (§3.3); see IFolder.access. */
+	/** Who can reach the file — the «ДОСТУП» column (§3.1); see IFolder.access. */
 	access?: IAccessSummary | null;
-	/** The folder or drive the file sits in (§3.4); see IObjectLocation. */
+	/** The folder or drive the file sits in (§3.1); see IObjectLocation. */
 	place?: IObjectLocation | null;
 	/** When the record was created — the panel's «Створено». */
 	created_at?: number | null;
 	/** When this viewer last opened the file — the panel's «Відкрито». Null when they never have. */
 	last_opened_at?: number | null;
+	/** What this viewer last did with it and when: «Останні» (§2.4). */
+	last_action?: RecentAction | null;
+	last_action_at?: number | null;
 	/** Who last replaced, renamed or moved the file — «Ким змінено». */
 	modified_by?: number | null;
 	/** A signed, short-lived preview for the grid's tile; null until generated, and for types with none. */
@@ -213,7 +222,7 @@ export interface IEntityRef {
 	title: string;
 }
 
-/** A file as the shared `/files` routes answer it — `GET /files/{id}` in release 1. */
+/** A file as the shared `/files` routes answer it, an upload included: camelCase, unlike the Disk's own routes. */
 export interface ISharedFile {
 	id: number;
 	entityType?: string | null;
