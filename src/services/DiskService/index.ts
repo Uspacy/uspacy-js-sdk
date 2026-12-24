@@ -73,8 +73,17 @@ const accessRoute = (type: ShareableType, id: ShareableId): { path: string; para
 		? { path: `/disk/${MODULES_SECTION}/entity`, params: { entity_type: id.entity_type, entity_id: id.entity_id } }
 		: { path: `/disk/${type}/${id}` };
 
-/** A client of its own for the parts of an upload: they go to the storage, and the API's token must not go with them. */
-const partClient = axios.create();
+/**
+ * A client of its own for the parts of an upload: they go to the storage, and the API's token must not go with them.
+ * `axios.create()` still takes the global defaults, so an Authorization a host put there is taken off every part.
+ */
+const partClient = axios.create({ withCredentials: false });
+
+partClient.interceptors.request.use((config) => {
+	config.headers?.delete?.('Authorization');
+
+	return config;
+});
 
 /**
  * The Disk's API (files-backend). Keys travel in snake_case, both ways; only an upload answers in camelCase.
