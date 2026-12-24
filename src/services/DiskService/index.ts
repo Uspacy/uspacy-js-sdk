@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { injectable } from 'tsyringe';
 
 import { HttpClient } from '../../core/HttpClient';
@@ -27,6 +28,9 @@ import {
 	ISelection,
 	ISharedFile,
 	IUndoable,
+	IUpload,
+	IUploadPartResult,
+	IUploadStart,
 	MODULES_SECTION,
 	ShareableId,
 	ShareableType,
@@ -68,6 +72,18 @@ const accessRoute = (type: ShareableType, id: ShareableId): { path: string; para
 	typeof id === 'object'
 		? { path: `/disk/${MODULES_SECTION}/entity`, params: { entity_type: id.entity_type, entity_id: id.entity_id } }
 		: { path: `/disk/${type}/${id}` };
+
+/**
+ * A client of its own for the parts of an upload: they go to the storage, and the API's token must not go with them.
+ * `axios.create()` still takes the global defaults, so an Authorization a host put there is taken off every part.
+ */
+const partClient = axios.create({ withCredentials: false });
+
+partClient.interceptors.request.use((config) => {
+	config.headers?.delete?.('Authorization');
+
+	return config;
+});
 
 /**
  * The Disk's API (files-backend). Keys travel in snake_case, both ways; only an upload answers in camelCase.
@@ -198,6 +214,75 @@ export class DiskService {
 				}
 			},
 		});
+	}
+
+	// ------------------------------------------------------- uploads in parts
+
+	/**
+	 * Starts an upload in parts (§6.4.1): the place, the size and the quota are checked before a byte is sent, and the
+	 * space is reserved. The same `client_upload_key` finds the same upload (200) instead of starting another (201).
+	 */
+	startUpload(start: IUploadStart) {
+		return this.httpClient.client.post<IUpload>(`${this.namespace}/disk/uploads`, start);
+	}
+
+	/** The uploads still going, for «Незавершені завантаження» after a reload; without their sessions. */
+	listUploads() {
+		return this.httpClient.client.get<IUpload[]>(`${this.namespace}/disk/uploads`);
+	}
+
+	/** How far an upload has got (`persisted_bytes`); `renew` opens a new session when the storage lost the old one. */
+	getUpload(uploadId: string, renew = false) {
+		return this.httpClient.client.get<IUpload>(`${this.namespace}/disk/uploads/${encodeURIComponent(uploadId)}`, {
+			params: renew ? { renew: 1 } : undefined,
+		});
+	}
+
+	/** Records the file once the storage holds all of it; sent again, answers with the same file. */
+	finalizeUpload(uploadId: string) {
+		return this.httpClient.client.post<IFile>(`${this.namespace}/disk/uploads/${encodeURIComponent(uploadId)}/finalize`);
+	}
+
+	/** Cancels an upload and gives its space back; an upload already over is left as it is. */
+	cancelUpload(uploadId: string) {
+		return this.httpClient.client.delete<void>(`${this.namespace}/disk/uploads/${encodeURIComponent(uploadId)}`);
+	}
+
+	/**
+	 * Sends one part of an upload straight to its storage session — not through the API: no token, no base URL, the
+	 * session address is the credential. `start` is the part's first byte in the file, `total` the file's size.
+	 * `onProgress` reports the part's bytes sent so far. Answers whether the object is complete (200/201) or more is to
+	 * come (308), and, where the storage said it and the browser lets it be read, how many bytes it holds: it may keep
+	 * fewer than were sent. Anything else rejects, and getUpload says where to go on from.
+	 */
+	async uploadPart(
+		uploadUrl: string,
+		part: Blob,
+		start: number,
+		total: number,
+		onProgress?: (loaded: number) => void,
+		signal?: AbortSignal,
+	): Promise<IUploadPartResult> {
+		const response = await partClient.put(uploadUrl, part, {
+			signal,
+			headers: {
+				'Content-Type': 'application/octet-stream',
+				'Content-Range': `bytes ${start}-${start + part.size - 1}/${total}`,
+			},
+			onUploadProgress: (event) => onProgress?.(event.loaded),
+			validateStatus: (status) => status === 308 || status === 200 || status === 201,
+		});
+
+		if (response.status !== 308) {
+			return { complete: true, persisted: total };
+		}
+
+		// `bytes=0-N`: N+1 bytes are in. Null without the header — none taken, or hidden from the page: the two
+		// cannot be told apart here, and getUpload answers either.
+		const range = response.headers?.range;
+		const held = typeof range === 'string' ? /^bytes=0-(\d+)$/.exec(range) : null;
+
+		return { complete: false, persisted: held ? Number(held[1]) + 1 : null };
 	}
 
 	renameFile(fileId: number, name: string) {

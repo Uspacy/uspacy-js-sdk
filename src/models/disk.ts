@@ -406,6 +406,51 @@ export interface IArchiveJob {
 	url: string | null;
 }
 
+// ------------------------------------------------------------ uploads in parts
+
+/** Where an upload in parts stands (§6.4.1). */
+export type UploadState = 'open' | 'finalized' | 'aborted' | 'expired';
+
+/** The start of an upload in parts: the client's own key for the file, its name and size, and where it goes. */
+export type IUploadStart = { client_upload_key: string; name: string; size: number; md5?: string } & UploadDestination;
+
+/** Where an upload in parts goes, as it was started. */
+export interface IUploadDestination {
+	parent_id: number | null;
+	section: string | null;
+	entity_type: string | null;
+	entity_id: string | null;
+	source: string | null;
+}
+
+/** What the storage answered a part: whether the object is whole, and how many bytes it holds when it said so. */
+export interface IUploadPartResult {
+	complete: boolean;
+	/** Null where the answer did not say or the browser does not let it be read. */
+	persisted: number | null;
+}
+
+/** An upload going straight into storage in parts (§6.4.1). */
+export interface IUpload {
+	id: string;
+	state: UploadState;
+	name: string;
+	/** The size declared at the start, in bytes. */
+	size: number;
+	/** The storage session the parts go to: only while open, and only from startUpload and getUpload. A credential — never log or show it. */
+	upload_url: string | null;
+	/** Every part but the last is exactly this long. */
+	chunk_bytes: number;
+	/** What the storage holds; null when not asked, or when the storage lost the session (getUpload with `renew`). */
+	persisted_bytes: number | null;
+	/** The space the upload holds until it is finalized, cancelled or expires. */
+	reserved_bytes: number;
+	file_id: number | null;
+	destination: IUploadDestination;
+	/** Unix seconds. After it the upload is cancelled and its space given back. */
+	expires_at: number;
+}
+
 // ------------------------------------------------------------ mass actions
 
 export type IPeriods = [number, number][];
