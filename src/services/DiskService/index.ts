@@ -223,24 +223,24 @@ export class DiskService {
 	 * space is reserved. The same `client_upload_key` finds the same upload (200) instead of starting another (201).
 	 */
 	startUpload(start: IUploadStart) {
-		return this.httpClient.client.post<{ data: IUpload }>(`${this.namespace}/disk/uploads`, start);
+		return this.httpClient.client.post<IUpload>(`${this.namespace}/disk/uploads`, start);
 	}
 
 	/** The uploads still going, for «Незавершені завантаження» after a reload; without their sessions. */
 	listUploads() {
-		return this.httpClient.client.get<{ data: IUpload[] }>(`${this.namespace}/disk/uploads`);
+		return this.httpClient.client.get<IUpload[]>(`${this.namespace}/disk/uploads`);
 	}
 
 	/** How far an upload has got (`persisted_bytes`); `renew` opens a new session when the storage lost the old one. */
 	getUpload(uploadId: string, renew = false) {
-		return this.httpClient.client.get<{ data: IUpload }>(`${this.namespace}/disk/uploads/${encodeURIComponent(uploadId)}`, {
+		return this.httpClient.client.get<IUpload>(`${this.namespace}/disk/uploads/${encodeURIComponent(uploadId)}`, {
 			params: renew ? { renew: 1 } : undefined,
 		});
 	}
 
 	/** Records the file once the storage holds all of it; sent again, answers with the same file. */
 	finalizeUpload(uploadId: string) {
-		return this.httpClient.client.post<{ data: IFile }>(`${this.namespace}/disk/uploads/${encodeURIComponent(uploadId)}/finalize`);
+		return this.httpClient.client.post<IFile>(`${this.namespace}/disk/uploads/${encodeURIComponent(uploadId)}/finalize`);
 	}
 
 	/** Cancels an upload and gives its space back; an upload already over is left as it is. */

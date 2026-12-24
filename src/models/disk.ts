@@ -447,8 +447,8 @@ export interface IUpload {
 	reserved_bytes: number;
 	file_id: number | null;
 	destination: IUploadDestination;
-	/** ISO 8601. After it the upload is cancelled and its space given back. */
-	expires_at: string;
+	/** Unix seconds. After it the upload is cancelled and its space given back. */
+	expires_at: number;
 }
 
 // ------------------------------------------------------------ mass actions
