@@ -1,7 +1,7 @@
 import { injectable } from 'tsyringe';
 
 import { HttpClient } from '../../core/HttpClient';
-import { IHistoryChange, IHistoryRequest } from '../../models/history';
+import { IHistoryChange, IHistoryRequest, IHistoryViewRequest } from '../../models/history';
 import { IResponseWithMeta } from '../../models/response';
 
 /**
@@ -24,6 +24,18 @@ export class HistoryService {
 				list,
 				action,
 			},
+		});
+	}
+
+	/**
+	 * Mark entity as viewed by the current user
+	 * @param service service name, e.g. crm or tasks
+	 * @param entityTableName entity table name, e.g. leads or task
+	 * @param id entity id
+	 */
+	viewEntity({ service, entityTableName, id }: IHistoryViewRequest) {
+		return this.httpClient.client.post(`${this.namespace}/:service/:entityTableName/:id/view`, undefined, {
+			urlParams: { service, entityTableName, id },
 		});
 	}
 }
