@@ -325,6 +325,26 @@ export interface IWidgetAccessSettings {
 	members: IWidgetAccessMember[];
 }
 
+// the widget events sent to the site's Google Analytics (gtag, or dataLayer when gtag is absent)
+export type WidgetAnalyticsEventKey = 'chatOpened' | 'firstMessage' | 'formSubmitted' | 'socialClick';
+
+export interface IWidgetAnalyticsEventParam {
+	key: string;
+	value: string;
+}
+
+export interface IWidgetAnalyticsEvent {
+	active: boolean;
+	// the GA4 event name, e.g. `generate_lead`
+	name: string;
+	params: IWidgetAnalyticsEventParam[];
+}
+
+export interface IWidgetAnalyticsSettings {
+	enabled: boolean;
+	events: Record<WidgetAnalyticsEventKey, IWidgetAnalyticsEvent>;
+}
+
 export interface ICreateWidgetData {
 	id?: string;
 	name: string;
@@ -360,6 +380,7 @@ export interface ICreateWidgetData {
 		items: IWidgetSocialItem[];
 	};
 	accessSettings?: IWidgetAccessSettings;
+	analytics?: IWidgetAnalyticsSettings;
 }
 
 export interface ICrmConnectEntity {
