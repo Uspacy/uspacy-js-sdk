@@ -3,6 +3,7 @@ import { injectable } from 'tsyringe';
 import { HttpClient } from '../../core/HttpClient';
 import { getMassActionsData } from '../../helpers';
 import { IEntityCardResponse } from '../../models/crm-card';
+import { ICrossFilterOption } from '../../models/crm-cross-filters';
 import { IEntity, IEntityAmount, IEntityData, IEntityItemUpdatePayload, IEntityMainData, IEntityMoveStage } from '../../models/crm-entities';
 import { IFilterCurrenciesAmount } from '../../models/crm-filters';
 import { IFunnel } from '../../models/crm-funnel';
@@ -99,6 +100,17 @@ export class CrmEntitiesService {
 		return this.httpClient.client.get<IResponseWithMeta<IField>>(`${this.namespace}/:code/fields`, {
 			urlParams: { code },
 			params: { ...(related && { related }) },
+		});
+	}
+
+	/**
+	 * Get linked entities the entity can be filtered by, with their link fields and aggregates
+	 * @param code entity code
+	 * @returns options of the cross filters
+	 */
+	getCrossFilters(code: string) {
+		return this.httpClient.client.get<{ data: ICrossFilterOption[] }>(`${this.namespace}/:code/cross-filters`, {
+			urlParams: { code },
 		});
 	}
 

@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { CrossFilterFunction } from './crm-cross-filters';
+import { FieldTypes } from './field';
 
 export type FilterCondition = 'and' | 'or';
 export type FilterTemplate = 'base';
@@ -53,6 +55,12 @@ export interface ISmartFiltersItem {
 	related?: {
 		entity: string;
 		field: string;
+		// kept for a cross filter: the request is built without the fields of the linked entity
+		type?: FieldTypes;
+		multiple?: boolean;
+		// code of the field linking the two entities
+		link?: string;
+		aggregate?: CrossFilterFunction;
 	};
 }
 
