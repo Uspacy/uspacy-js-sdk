@@ -21,6 +21,9 @@ import { ISignUpDto } from './dto/sign-up.dto';
 import { IIndividualPayload, ILegalPayload, ILegalPayloadEu, ISubscriptionPayload, ISubscriptionStripePayload } from './dto/subscription.dto';
 import { IVatValidationPayload } from './dto/vat-validation.dto';
 
+// The server has no code for this refusal, only the text; "password" or "new password" stands before it
+const LEAKED_PASSWORD_TEXT = 'has appeared in a data leak';
+
 /**
  * Auth service
  */
@@ -253,6 +256,16 @@ export class AuthService {
 			newPassword,
 			...(typeof logoutOtherSessions === 'boolean' && { logoutOtherSessions }),
 		});
+	}
+
+	/**
+	 * Whether the server refused a new password because it is known from data leaks: tell the user to choose another one
+	 * @param error what the request that sets the password threw: an axios error, or an `Error` with the response body as its message
+	 */
+	isLeakedPasswordError(error: unknown): boolean {
+		const { response, message } = (error || {}) as { response?: { data?: unknown }; message?: string };
+		const body = response ? JSON.stringify(response.data) : message;
+		return !!body?.includes(LEAKED_PASSWORD_TEXT);
 	}
 
 	/**

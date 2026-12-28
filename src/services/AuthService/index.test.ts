@@ -17,6 +17,8 @@ const iat = Math.floor(START / 1000);
 const ACCESS = jwt({ iat, exp: iat + TTL, domain: HOST, sid: 'sid-1', typ: 'access' });
 const REFRESH = jwt({ iat, exp: iat + 14 * TTL, domain: HOST, sid: 'sid-1', typ: 'refresh' });
 
+const leakedText = (field: string) => `The given ${field} has appeared in a data leak. Please choose a different ${field}.`;
+
 class MemoryStorage implements IStorageService {
 	items = new Map<string, unknown>();
 
@@ -284,6 +286,29 @@ describe('email verification and 2FA setup', () => {
 		expect(sentTo('/auth/v1/auth/2fa/setup/confirm')[0].data).toEqual({ setupToken: 'sealed-setup-token', code: '123456', rememberMe: true });
 		expect(storage.items.get('token')).toBe(ACCESS);
 		expect(storage.items.get('refreshToken')).toBe(REFRESH);
+	});
+
+	test.each([
+		['a leaked password being changed', 422, { new_password: [leakedText('new password')] }, true],
+		['a leaked password being reset', 403, { text: { password: [leakedText('password')] } }, true],
+		['a wrong old password', 403, { text: ['old password is incorrect'] }, false],
+	])('isLeakedPasswordError: %s', async (_name, status, errors, expected) => {
+		const { auth, reply } = setup({ token: ACCESS, refreshToken: REFRESH });
+		reply('/auth/v1/users/change_password', { status, data: { errors, status: true } });
+
+		const error = await auth.changeMyPassword('old', 'new').catch((refusal) => refusal);
+
+		expect(error.response.status).toBe(status);
+		expect(auth.isLeakedPasswordError(error)).toBe(expected);
+	});
+
+	test('isLeakedPasswordError: an error with the response body as its message', () => {
+		const { auth } = setup();
+		const body = JSON.stringify({ errors: { password: [leakedText('password')] }, status: true });
+
+		expect(auth.isLeakedPasswordError(new Error(body))).toBe(true);
+		expect(auth.isLeakedPasswordError(new Error('Network Error'))).toBe(false);
+		expect(auth.isLeakedPasswordError(undefined)).toBe(false);
 	});
 
 	test('security settings and the admin 2FA reset with the acting admin code', async () => {
