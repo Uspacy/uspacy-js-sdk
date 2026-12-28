@@ -249,12 +249,14 @@ export class AuthService {
 	 * @param oldPassword old user password
 	 * @param newPassword new user password
 	 * @param logoutOtherSessions sign out the user's other sessions; the server does it when this is not sent
+	 * @param logoutInstalledApps disconnect the apps the user installed, on every portal; the server keeps them when this is not sent
 	 */
-	changeMyPassword(oldPassword: string, newPassword: string, logoutOtherSessions?: boolean) {
+	changeMyPassword(oldPassword: string, newPassword: string, logoutOtherSessions?: boolean, logoutInstalledApps?: boolean) {
 		return this.httpClient.client.patch(`${this.namespace}/users/change_password`, {
 			oldPassword,
 			newPassword,
 			...(typeof logoutOtherSessions === 'boolean' && { logoutOtherSessions }),
+			...(typeof logoutInstalledApps === 'boolean' && { logoutInstalledApps }),
 		});
 	}
 
