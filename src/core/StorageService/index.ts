@@ -36,4 +36,11 @@ export class StorageService {
 	removeItem(key: string) {
 		return this.storage.removeItem(key);
 	}
+
+	/**
+	 * After a read: it came from a substitute of the default storage, so a missing item may still be in the real one
+	 */
+	isFallback() {
+		return this.storage instanceof BrowserStorageService && this.storage.isFallback();
+	}
 }

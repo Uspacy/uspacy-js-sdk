@@ -100,6 +100,7 @@ const setup = async ({ rememberSession = true, tokenExpired = true, apiAcceptsTo
 		refreshReplies: [] as RefreshReply[],
 		refreshCalls: 0,
 		refreshGate: Promise.resolve(),
+		apiReplies: [] as number[],
 		apiAuthorizations: [] as string[],
 		signInAuthorizations: [] as string[],
 	};
@@ -129,6 +130,8 @@ const setup = async ({ rememberSession = true, tokenExpired = true, apiAcceptsTo
 		}
 		const authorization = String(config.headers?.Authorization ?? '');
 		server.apiAuthorizations.push(authorization);
+		const forced = server.apiReplies.shift();
+		if (forced !== undefined) return reply(config, forced, forced ? UNAUTHORIZED : '');
 		if (config.url === PUBLIC_URL || authorization === `Bearer ${server.validJwt}`) return reply(config, 200, { ok: true });
 		return reply(config, 401, UNAUTHORIZED);
 	};
@@ -154,7 +157,8 @@ const setup = async ({ rememberSession = true, tokenExpired = true, apiAcceptsTo
 
 	const initialJwt = createJwt(nowInSeconds() + (tokenExpired ? -60 : 60 * 60));
 	await tokensService.setToken(initialJwt);
-	await tokensService.setRefreshToken(createJwt(nowInSeconds() + 14 * DAY));
+	const initialRefreshToken = createJwt(nowInSeconds() + 14 * DAY);
+	await tokensService.setRefreshToken(initialRefreshToken);
 	if (apiAcceptsToken) server.validJwt = initialJwt;
 
 	return {
@@ -162,7 +166,8 @@ const setup = async ({ rememberSession = true, tokenExpired = true, apiAcceptsTo
 		session,
 		tokensService,
 		initialJwt,
-		request: (url = API_URL, config: AxiosRequestConfig = {}) => httpClient.client.get(url, config),
+		initialRefreshToken,
+		request: (url = API_URL, config: AxiosRequestConfig = {}) => httpClient.client.request({ url, ...config }),
 		signIn: () =>
 			new sdk.AuthService(tokensService, httpClient, sessionService).login({ email: 'user@example.test', password: 'secret', remember: true }),
 		// an access token in the last 20% of its lifetime that the API still accepts
@@ -192,6 +197,57 @@ const setup = async ({ rememberSession = true, tokenExpired = true, apiAcceptsTo
 afterEach(() => {
 	jest.restoreAllMocks();
 	cleanups.splice(0).forEach((cleanup) => cleanup());
+});
+
+describe('HttpClient requests without an answer', () => {
+	// Firefox 152+ on leaving the page: `loadend` alone, without `abort` or `error`
+	class CancelledXHR {
+		status = 0;
+		statusText = '';
+		responseText = '';
+		response: unknown = null;
+		upload = { addEventListener: () => undefined };
+		onloadend: () => void = null;
+		open() {}
+		setRequestHeader() {}
+		addEventListener() {}
+		getAllResponseHeaders = () => '';
+		send() {
+			setTimeout(() => this.onloadend());
+		}
+	}
+
+	beforeEach(() => {
+		(globalThis as { XMLHttpRequest?: unknown }).XMLHttpRequest = CancelledXHR;
+		cleanups.push(() => delete (globalThis as { XMLHttpRequest?: unknown }).XMLHttpRequest);
+	});
+
+	it.each<[string, AxiosRequestConfig]>([
+		['a list', {}],
+		['a file', { responseType: 'blob' }],
+		['an upload', { method: 'post', data: 'file', onUploadProgress: () => undefined }],
+	])('%s: fails as aborted instead of an empty success, once and without touching the session', async (_, config) => {
+		const ctx = await setup({ tokenExpired: false });
+
+		await expect(ctx.request(API_URL, { ...config, adapter: 'xhr' })).rejects.toMatchObject({
+			isAxiosError: true,
+			code: 'ECONNABORTED',
+			message: 'Request aborted',
+			config: { url: API_URL },
+		});
+		expect(ctx.server.refreshCalls).toBe(0);
+		expect(await ctx.tokensService.getToken()).toBe(ctx.initialJwt);
+	});
+
+	it('fails as aborted when the page is left during the retry after a refresh, and keeps the new session', async () => {
+		const ctx = await setup({ tokenExpired: false, apiAcceptsToken: false });
+		ctx.server.apiReplies.push(401, 0);
+
+		await expect(ctx.request()).rejects.toMatchObject({ code: 'ECONNABORTED' });
+		expect(ctx.server.refreshCalls).toBe(1);
+		expect(await ctx.tokensService.getToken()).toBe(ctx.server.validJwt);
+		expect(ctx.session.isSetRememberSession()).toBe(true);
+	});
 });
 
 describe('HttpClient token refresh', () => {
@@ -235,6 +291,8 @@ describe('HttpClient token refresh', () => {
 		it.each<[string, RefreshReply, object]>([
 			['503', 503, { response: { status: 503 } }],
 			['network error', 'network', { code: 'ERR_NETWORK' }],
+			['aborted by leaving the page', { status: 0, data: '' }, { code: 'ECONNABORTED' }],
+			['an answer without a token', { status: 200, data: '' }, { code: 'ERR_BAD_RESPONSE' }],
 		])('%s: keeps the session and retries refresh_token only after a growing delay', async (_, failure, expectedError) => {
 			const ctx = await setup();
 			ctx.server.refreshReplies.push(failure, failure);
@@ -259,6 +317,7 @@ describe('HttpClient token refresh', () => {
 			// the expired token was never sent and the session was kept
 			expect(ctx.server.apiAuthorizations).toEqual([]);
 			expect(await ctx.tokensService.getToken()).toBe(ctx.initialJwt);
+			expect(await ctx.tokensService.getRefreshToken()).toBe(ctx.initialRefreshToken);
 			expect(ctx.session.isSetRememberSession()).toBe(true);
 
 			ctx.advance(1);
