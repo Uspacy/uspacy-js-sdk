@@ -260,6 +260,20 @@ describe('sessions', () => {
 			url: '/auth/v1/users/change_password',
 			data: { oldPassword: 'old-secret', newPassword: 'new-secret', logoutOtherSessions: false },
 		});
+		expect(sent[0].data).not.toHaveProperty('logoutInstalledApps');
+	});
+
+	test('changeMyPassword sends logoutInstalledApps when it is given', async () => {
+		const { auth, sent } = setup({ token: ACCESS, refreshToken: REFRESH });
+
+		await auth.changeMyPassword('old-secret', 'new-secret', true, true);
+
+		expect(sent[0].data).toEqual({
+			oldPassword: 'old-secret',
+			newPassword: 'new-secret',
+			logoutOtherSessions: true,
+			logoutInstalledApps: true,
+		});
 	});
 });
 
