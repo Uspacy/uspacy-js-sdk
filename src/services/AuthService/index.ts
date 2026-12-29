@@ -249,7 +249,8 @@ export class AuthService {
 	 * @param oldPassword old user password
 	 * @param newPassword new user password
 	 * @param logoutOtherSessions sign out the user's other sessions; the server does it when this is not sent
-	 * @param logoutInstalledApps disconnect the apps the user installed, on every portal; the server keeps them when this is not sent
+	 * @param logoutInstalledApps end the sessions of apps that act as this user; the server keeps them when this is not sent.
+	 * An app with its own client credentials can sign in again
 	 */
 	changeMyPassword(oldPassword: string, newPassword: string, logoutOtherSessions?: boolean, logoutInstalledApps?: boolean) {
 		return this.httpClient.client.patch(`${this.namespace}/users/change_password`, {
