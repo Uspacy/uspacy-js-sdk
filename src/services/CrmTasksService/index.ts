@@ -5,6 +5,7 @@ import { getMassActionsData } from '../../helpers';
 import { IMassActions } from '../../models/crm-mass-actions';
 import { ITask, ITasks } from '../../models/crm-tasks';
 import {
+	calendarProvider,
 	ICalendar,
 	ICalendarsSuccessResponse,
 	IOAuthServicesAccount,
@@ -166,27 +167,30 @@ export class CrmTasksService {
 
 	/**
 	 * Get calendars
+	 * @param provider calendar provider
 	 * @returns calendars list
 	 */
-	getCalendars() {
-		return this.httpClient.client.get<ICalendar[]>(`${this.oauthIntegrationsNamespace}/calendars/google/calendar_list`);
+	getCalendars(provider: calendarProvider = 'google') {
+		return this.httpClient.client.get<ICalendar[]>(`${this.oauthIntegrationsNamespace}/calendars/${provider}/calendar_list`);
 	}
 
 	/**
 	 * Save calendars settings
 	 * @param body calendars settings
+	 * @param provider calendar provider
 	 * @returns calendars list
 	 */
-	saveCalendarsSettings(body: ICalendarSettings) {
-		return this.httpClient.client.post<ISaveAccountResponse>(`${this.oauthIntegrationsNamespace}/calendars/google/save`, body);
+	saveCalendarsSettings(body: ICalendarSettings, provider: calendarProvider = 'google') {
+		return this.httpClient.client.post<ISaveAccountResponse>(`${this.oauthIntegrationsNamespace}/calendars/${provider}/save`, body);
 	}
 
 	/**
 	 * Start initial account sync
 	 * @param body initial sync settings
+	 * @param provider calendar provider
 	 */
-	startInitialServicesAccountSync(body: ISyncSettings) {
-		return this.httpClient.client.post<ICalendarsSuccessResponse>(`${this.oauthIntegrationsNamespace}/calendars/google/initial_sync`, body);
+	startInitialServicesAccountSync(body: ISyncSettings, provider: calendarProvider = 'google') {
+		return this.httpClient.client.post<ICalendarsSuccessResponse>(`${this.oauthIntegrationsNamespace}/calendars/${provider}/initial_sync`, body);
 	}
 
 	/**
@@ -199,17 +203,20 @@ export class CrmTasksService {
 
 	/**
 	 * Stop account sync
+	 * @param provider calendar provider
 	 */
-	stopServicesAccountSync() {
-		return this.httpClient.client.patch<ICalendarsSuccessResponse>(`${this.oauthIntegrationsNamespace}/calendars/google/stop_sync`);
+	stopServicesAccountSync(provider: calendarProvider = 'google') {
+		return this.httpClient.client.patch<ICalendarsSuccessResponse>(`${this.oauthIntegrationsNamespace}/calendars/${provider}/stop_sync`);
 	}
 
 	/**
 	 * Activate calendars sync
+	 * @param id calendar id
+	 * @param provider calendar provider
 	 */
-	activateServicesAccountSync(id: number) {
+	activateServicesAccountSync(id: number, provider: calendarProvider = 'google') {
 		return this.httpClient.client.patch<ICalendarsSuccessResponse>(
-			`${this.oauthIntegrationsNamespace}/calendars/google/activate_sync/:id`,
+			`${this.oauthIntegrationsNamespace}/calendars/${provider}/activate_sync/:id`,
 			undefined,
 			{
 				urlParams: { id },

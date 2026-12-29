@@ -126,4 +126,6 @@ export enum ECalendarRoles {
 
 export type oauthProvider = 'google' | 'zoom' | 'microsoft';
 
+export type calendarProvider = Extract<oauthProvider, 'google' | 'microsoft'>;
+
 export type oauthType = 'meeting' | 'calendar' | 'email';
