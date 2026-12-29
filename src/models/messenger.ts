@@ -137,6 +137,14 @@ export interface IMessage {
 		/** EMetaEntity.RATING: the visitor's score (1–5) and comment */
 		score?: number;
 		comment?: string;
+		// comment moderation on Facebook/Instagram, ms timestamps: requests by an operator…
+		externalDeleteRequestedAt?: number | null;
+		externalHideRequestedAt?: number | null;
+		// …and the state on Meta written back by meta-integration
+		externalDeletedAt?: number | null;
+		externalHiddenAt?: number | null;
+		// authUserId of the operator who acted last
+		externalModeratedBy?: number | null;
 	};
 	formData?: IMessageFormData[];
 }
@@ -445,7 +453,8 @@ export interface IRelatedChatItem {
 	createdAt: number;
 	createdBy: number;
 	entityId: string;
-	entityType: 'task';
+	// 'task' or a crm entity code (table_name) of a smart object
+	entityType: 'task' | (string & {});
 	id: string;
 	portal: string;
 }

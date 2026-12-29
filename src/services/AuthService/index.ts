@@ -21,6 +21,9 @@ import { ISignUpDto } from './dto/sign-up.dto';
 import { IIndividualPayload, ILegalPayload, ILegalPayloadEu, ISubscriptionPayload, ISubscriptionStripePayload } from './dto/subscription.dto';
 import { IVatValidationPayload } from './dto/vat-validation.dto';
 
+// The server has no code for this refusal, only the text; "password" or "new password" stands before it
+const LEAKED_PASSWORD_TEXT = 'has appeared in a data leak';
+
 /**
  * Auth service
  */
@@ -39,6 +42,7 @@ export class AuthService {
 	 */
 	async login({ email, password, code, remember, client, transport }: ILoginDto) {
 		try {
+			// A public endpoint: a stale stored session must not be refreshed (or logged out) on the way
 			const result = await this.httpClient.client.post<IResponseJwt>(
 				`${this.namespace}/auth/sign_in/`,
 				{
@@ -49,7 +53,7 @@ export class AuthService {
 					...(client && { client }),
 					...(transport && { transport }),
 				},
-				transport === 'cookie' ? { headers: { [SESSION_HEADER]: 'cookie' }, withCredentials: true } : undefined,
+				{ useAuth: false, ...(transport === 'cookie' && { headers: { [SESSION_HEADER]: 'cookie' }, withCredentials: true }) },
 			);
 			if (remember) {
 				this.sessionService.setRememberSession();
@@ -177,7 +181,7 @@ export class AuthService {
 	 * @returns new jwt tokens
 	 */
 	confirmEmail(body: { email: string; token: string }) {
-		return this.httpClient.client.post<IResponseJwt>(`${this.namespace}/auth/confirm_email/`, body);
+		return this.httpClient.client.post<IResponseJwt>(`${this.namespace}/auth/confirm_email/`, body, { useAuth: false });
 	}
 
 	/**
@@ -214,7 +218,7 @@ export class AuthService {
 	 * @param email user email
 	 */
 	forgotPassword(email: string) {
-		return this.httpClient.client.post(`${this.namespace}/users/forgot_password/`, { email });
+		return this.httpClient.client.post(`${this.namespace}/users/forgot_password/`, { email }, { useAuth: false });
 	}
 
 	/**
@@ -228,7 +232,7 @@ export class AuthService {
 	 * Rest password
 	 */
 	resetPassword(body: IResetPassordDto) {
-		return this.httpClient.client.post(`${this.namespace}/users/reset_password/`, body);
+		return this.httpClient.client.post(`${this.namespace}/users/reset_password/`, body, { useAuth: false });
 	}
 
 	/**
@@ -245,13 +249,26 @@ export class AuthService {
 	 * @param oldPassword old user password
 	 * @param newPassword new user password
 	 * @param logoutOtherSessions sign out the user's other sessions; the server does it when this is not sent
+	 * @param logoutInstalledApps end the sessions of apps that act as this user; the server keeps them when this is not sent.
+	 * An app with its own client credentials can sign in again
 	 */
-	changeMyPassword(oldPassword: string, newPassword: string, logoutOtherSessions?: boolean) {
+	changeMyPassword(oldPassword: string, newPassword: string, logoutOtherSessions?: boolean, logoutInstalledApps?: boolean) {
 		return this.httpClient.client.patch(`${this.namespace}/users/change_password`, {
 			oldPassword,
 			newPassword,
 			...(typeof logoutOtherSessions === 'boolean' && { logoutOtherSessions }),
+			...(typeof logoutInstalledApps === 'boolean' && { logoutInstalledApps }),
 		});
+	}
+
+	/**
+	 * Whether the server refused a new password because it is known from data leaks: tell the user to choose another one
+	 * @param error what the request that sets the password threw: an axios error, or an `Error` with the response body as its message
+	 */
+	isLeakedPasswordError(error: unknown): boolean {
+		const { response, message } = (error || {}) as { response?: { data?: unknown }; message?: string };
+		const body = response ? JSON.stringify(response.data) : message;
+		return !!body?.includes(LEAKED_PASSWORD_TEXT);
 	}
 
 	/**
@@ -267,14 +284,14 @@ export class AuthService {
 	 * @param domain portal name
 	 */
 	checkPortalByDomain(domain: string) {
-		return this.httpClient.client.get<IResponseWithMessage>(`${this.namespace}/portals/`, { params: { domain } });
+		return this.httpClient.client.get<IResponseWithMessage>(`${this.namespace}/portals/`, { params: { domain }, useAuth: false });
 	}
 
 	/**
 	 * Create portal
 	 */
 	createPortal(body: ICreatePortalDto) {
-		return this.httpClient.client.post<IPortal>(`${this.namespace}/portals/`, body);
+		return this.httpClient.client.post<IPortal>(`${this.namespace}/portals/`, body, { useAuth: false });
 	}
 
 	/**
