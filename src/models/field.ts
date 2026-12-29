@@ -78,9 +78,11 @@ export interface IFieldAccess {
 	funnels?: IFieldAccessFunnel[];
 }
 
+export type FieldPermissionRole = number | string;
+
 export interface IFieldPermissionAction {
 	all: boolean;
-	roles: number[];
+	roles: FieldPermissionRole[];
 	users: number[];
 }
 
@@ -111,8 +113,11 @@ export interface IFieldVisibility extends Partial<IFieldCondition> {
 }
 
 export interface IFieldSettings {
+	date_display?: 'date' | 'datetime';
 	visible_if?: IFieldVisibility | null;
 	required_if?: IFieldCondition | null;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	[key: string]: any;
 }
 
 export interface IField {
@@ -142,6 +147,7 @@ export interface IField {
 	dependency?: Omit<IDependenciesList, 'name' | 'child_field_code' | 'active'>;
 	permissions?: IFieldPermissions | null;
 	access?: IFieldAccess | IUserFieldAccess;
+	viewer_access?: IUserFieldAccess;
 	filters?: IFilter;
 	settings?: IFieldSettings | null;
 }
@@ -161,6 +167,7 @@ export interface IFieldCreate {
 	sync_fields?: ISyncField[];
 	entity_reference_id?: number;
 	access?: IFieldAccess;
+	permissions?: IFieldPermissions | null;
 }
 
 export interface ISyncField {

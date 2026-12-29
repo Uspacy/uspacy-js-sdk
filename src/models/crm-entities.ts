@@ -30,6 +30,7 @@ export interface IEntityMainData {
 	changed_by?: number;
 	activity_support?: boolean;
 	task_support?: boolean;
+	external_channels_support?: boolean;
 	cardBlocks?: ICardBlock[];
 	canRead?: boolean;
 }

@@ -22,6 +22,7 @@ export enum MainRoles {
 	ADMIN = 'ADMIN',
 	OWNER = 'OWNER',
 	EXTERNAL_USER = 'EXTERNAL_USER',
+	EXTERNAL_GUEST = 'EXTERNAL_GUEST',
 }
 
 export type UserRole = MainRoles | string;
