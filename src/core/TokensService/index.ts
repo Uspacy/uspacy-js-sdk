@@ -1,7 +1,8 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import decode from 'jwt-decode';
 import { injectable } from 'tsyringe';
 
+import { failUnanswered } from '../../helpers/failUnanswered';
 import { IJwt, IResponseJwt } from '../../models/jwt';
 import {
 	IAccessTokenResponse,
@@ -92,8 +93,10 @@ export class TokensService {
 	async getTransport(): Promise<SessionTransport> {
 		if (await this.getRefreshToken()) return 'bearer';
 		if (typeof window === 'undefined' || !window.location) return 'bearer';
+		// Outside the try: a token that can't be read must not turn a cookie session into a bearer one
+		const token = await this.getToken();
 		try {
-			const jwt = await this.decodeToken();
+			const jwt = decode<IJwt>(token);
 			if (jwt.sid && jwt.domain === window.location.hostname) return 'cookie';
 		} catch (_) {}
 		return 'bearer';
@@ -101,11 +104,13 @@ export class TokensService {
 
 	/**
 	 * A refresh may be tried: always in cookie mode (the cookie and the server's session decide how long it lasts),
-	 * in bearer mode only with "remember me", as before
+	 * in bearer mode only with "remember me" and a stored refresh token.
+	 * Rejects when the storage can't be read: a failed read doesn't mean there is no token
 	 */
 	async canRefresh(): Promise<boolean> {
 		if ((await this.getTransport()) === 'cookie') return true;
-		return !!this.sessionService.isSetRememberSession();
+		if (!this.sessionService.isSetRememberSession()) return false;
+		return !!(await this.getRefreshToken()) || this.storageService.isFallback();
 	}
 
 	refreshToken(forceRefresh = false): Promise<IResponseJwt> {
@@ -122,10 +127,22 @@ export class TokensService {
 		});
 	}
 
+	/**
+	 * Only an answer with an access token replaces the stored tokens. Anything else fails as a request error,
+	 * so HttpClient keeps the session and refreshes again later
+	 */
+	private async requestTokens<T extends { jwt: string }>(url: string, body: unknown, config: AxiosRequestConfig): Promise<T> {
+		const response = failUnanswered(await axios.post<T>(url, body, config));
+		if (!response.data?.jwt) {
+			throw new AxiosError('No access token in the response', AxiosError.ERR_BAD_RESPONSE, response.config, response.request, response);
+		}
+		return response.data;
+	}
+
 	private async refreshWithBearer(): Promise<IResponseJwt> {
 		const token = await this.getRefreshToken();
 		const decodedToken = await this.decodeRefreshToken(token);
-		const result = await axios.post<IResponseJwt>(
+		const data = await this.requestTokens<IResponseJwt>(
 			'/auth/v1/auth/refresh_token',
 			{},
 			{
@@ -135,14 +152,14 @@ export class TokensService {
 				baseURL: this.getBaseURL(decodedToken.domain),
 			},
 		);
-		await this.setToken(result.data.jwt);
+		await this.setToken(data.jwt);
 		// The server rotates the refresh token: keep the new one
-		if (result.data.refreshToken) await this.setRefreshToken(result.data.refreshToken);
-		return result.data;
+		if (data.refreshToken) await this.setRefreshToken(data.refreshToken);
+		return data;
 	}
 
 	private async refreshWithCookie(): Promise<IResponseJwt> {
-		const result = await axios.post<IResponseJwt>(
+		const data = await this.requestTokens<IResponseJwt>(
 			'/auth/v1/auth/refresh_token',
 			{},
 			{
@@ -153,8 +170,8 @@ export class TokensService {
 				baseURL: this.getBaseURL(await this.getDomain()),
 			},
 		);
-		await this.setToken(result.data.jwt);
-		return result.data;
+		await this.setToken(data.jwt);
+		return data;
 	}
 
 	/**
@@ -190,7 +207,7 @@ export class TokensService {
 	 * the server sets the session cookie and returns the access token. From then on the session is in cookie mode.
 	 */
 	async exchangeHandoffCode(code: string): Promise<IAccessTokenResponse> {
-		const result = await axios.post<IAccessTokenResponse>(
+		const data = await this.requestTokens<IAccessTokenResponse>(
 			'/auth/v1/auth/handoff/exchange',
 			{ code },
 			{
@@ -201,8 +218,8 @@ export class TokensService {
 		);
 		// The cookie holds the refresh token now; a stored one would keep the session in bearer mode
 		await this.removeRefreshToken();
-		await this.setToken(result.data.jwt);
-		return result.data;
+		await this.setToken(data.jwt);
+		return data;
 	}
 
 	private getBaseURL(domain?: string) {
