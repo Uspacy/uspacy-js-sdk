@@ -1,6 +1,7 @@
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { injectable } from 'tsyringe';
 
+import { failUnanswered } from '../../helpers/failUnanswered';
 import { SESSION_BLOCKING_CODES } from '../../models/session';
 import { ConfigService } from '../ConfigService';
 import { SessionService } from '../SessionService';
@@ -120,7 +121,7 @@ export class HttpClient {
 	}
 
 	private handleResponse(response: AxiosResponse): AxiosResponse {
-		return response;
+		return failUnanswered(response);
 	}
 
 	private async handleResponseError(error: AxiosError): Promise<unknown> {
@@ -141,7 +142,8 @@ export class HttpClient {
 				return this.client(error.config);
 			} catch (_error) {
 				// a 401/403 of the refresh has already logged out in refreshSession; a refresh refused locally
-				// (bearer session without "remember me") ends the session here, as before
+				// (bearer session without "remember me" or without a refresh token) ends the session here.
+				// canRefresh() rejects when the storage can't be read: that proves nothing, the session stays
 				if (!isSessionRejected(_error) && !(await this.tokenService.canRefresh())) {
 					await this.logout();
 				}

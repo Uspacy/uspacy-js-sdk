@@ -32,4 +32,11 @@ export class BrowserStorageService {
 	removeItem(key: string) {
 		return this.table.removeItem(key);
 	}
+
+	/**
+	 * IndexedDB did not open, and localforage works with localStorage until the page is reloaded
+	 */
+	isFallback() {
+		return this.table.driver() !== this.table.INDEXEDDB;
+	}
 }

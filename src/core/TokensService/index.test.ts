@@ -7,6 +7,7 @@ import type { IStorageService } from '../../models/storage-service';
 
 const HOST = 'portal.uspacy.test';
 const REFRESH_URL = '/auth/v1/auth/refresh_token';
+const HANDOFF_URL = '/auth/v1/auth/handoff/exchange';
 const API_URL = '/crm/v1/entities/deals';
 const START = Date.UTC(2026, 10, 19, 9, 0, 0);
 const HOUR = 60 * 60;
@@ -198,6 +199,23 @@ describe('refresh', () => {
 		expect(storage.items.get('token')).toBe('new-access');
 		expect(storage.items.has('refreshToken')).toBe(false);
 	});
+
+	test.each<[string, Reply]>([
+		['cancelled by leaving the page', { status: 0, data: '' }],
+		['answered without a token', { status: 200, data: '' }],
+	])('a request for tokens %s keeps the stored ones', async (_, answer) => {
+		const token = accessToken();
+		const cookie = setup({ token });
+		cookie.reply(REFRESH_URL, answer);
+		await expect(cookie.tokens.refreshToken()).rejects.toMatchObject({ isAxiosError: true });
+		expect(cookie.storage.items.get('token')).toBe(token);
+
+		const refreshToken = refreshJwt('sid-1');
+		const handoff = setup({ token, refreshToken });
+		handoff.reply(HANDOFF_URL, answer);
+		await expect(handoff.auth.exchangeHandoffCode('code')).rejects.toMatchObject({ isAxiosError: true });
+		expect(Object.fromEntries(handoff.storage.items)).toEqual({ token, refreshToken });
+	});
 });
 
 describe('HttpClient', () => {
@@ -274,5 +292,44 @@ describe('HttpClient', () => {
 		await expect(httpClient.client.get(API_URL)).rejects.toBeDefined();
 
 		expect(storage.items.has('token')).toBe(false);
+	});
+
+	describe('a 401 that no refresh can answer', () => {
+		test('signs out when the browser has dropped the tokens and only "remember me" is left', async () => {
+			const { httpClient, reply, sessionStorage, sentTo } = setup({ remember: true });
+			const reload = jest.fn();
+			Object.assign(window.location, { reload });
+			reply(API_URL, { status: 401 });
+
+			await expect(httpClient.client.get(API_URL)).rejects.toBeDefined();
+			jest.advanceTimersByTime(500);
+
+			expect(sentTo(REFRESH_URL)).toHaveLength(0);
+			expect(sessionStorage.remember).toBe(false);
+			expect(reload).toHaveBeenCalledTimes(1);
+		});
+
+		test.each([
+			['bearer', 'refreshToken', true],
+			['cookie', 'token', false],
+		])('keeps a %s session when the stored %s cannot be read', async (_, unreadable, bearer) => {
+			const { httpClient, reply, storage, sessionStorage, sentTo } = setup({
+				remember: bearer,
+				token: accessToken(),
+				refreshToken: bearer ? refreshJwt('sid-1') : '',
+			});
+			const stored = Object.fromEntries(storage.items);
+			const read = storage.getItem.bind(storage);
+			jest.spyOn(storage, 'getItem').mockImplementation(async (key) => {
+				if (key === unreadable && sentTo(API_URL).length) throw new Error('read failed');
+				return read(key);
+			});
+			reply(API_URL, { status: 401 });
+
+			await expect(httpClient.client.get(API_URL)).rejects.toThrow('read failed');
+
+			expect(Object.fromEntries(storage.items)).toEqual(stored);
+			expect(sessionStorage.remember).toBe(bearer);
+		});
 	});
 });
