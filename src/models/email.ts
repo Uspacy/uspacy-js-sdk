@@ -130,6 +130,12 @@ export interface IEmailBox {
 	status_before?: string;
 	/** Why letters cannot be sent from the mailbox. Independent of `status`, which is about receiving them. */
 	smtp_error_code?: 'smtp_auth_failed' | null;
+	/**
+	 * Why receiving letters failed. Read it only while `status` is `auth_fail`: it may be set before that, and may be outdated after.
+	 * `auth`: the server or the provider refused the login. `provider_refused`: the server answered, but refused for a reason other
+	 * than the password. `unreachable`: no connection to the server. `null`: unknown.
+	 */
+	auth_fail_reason?: 'auth' | 'provider_refused' | 'unreachable' | null;
 	created_at: string;
 	updated_at: string;
 	sync_freq: number;
