@@ -42,7 +42,7 @@ describe('AnalyticsService', () => {
 	])('asks the server and not the folder of the open page %s', async (_, token) => {
 		const { service, addresses } = setup(token);
 
-		await service.getAnalyticsReportList({ page: 1, list: 20 }, undefined);
+		await service.getAnalyticsReportList({ page: 1, list: 20 }, new AbortController().signal);
 		await service.getGoalsList({ page: 1, list: 20 });
 		await service.getDashboardsLists();
 		await service.getAnalyticReport('7');
