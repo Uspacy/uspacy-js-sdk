@@ -18,7 +18,7 @@ import {
  */
 @injectable()
 export class AnalyticsService {
-	private namespace = 'analytics-backend/v1';
+	private namespace = '/analytics-backend/v1';
 	private namespaceReports = `${this.namespace}/reports/`;
 	private namespaceDashboards = `${this.namespace}/dashboards/`;
 	private namespaceGoals = `${this.namespace}/goals/`;
